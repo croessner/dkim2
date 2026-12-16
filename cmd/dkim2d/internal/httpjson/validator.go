@@ -81,6 +81,7 @@ func (v *RequestValidator) ValidateOperation(request *http.Request, body []byte)
 		revisePath:             "reviseMessage",
 		batchRevisePath:        "reviseBatch",
 		dsnSignPath:            "signDeliveryStatus",
+		switchPostDSNSignPath:  "signSwitchPostDeliveryStatus",
 		dsnPropagatePath:       "propagateDeliveryStatus",
 		dsnPropagateCommitPath: "commitDeliveryStatusPropagation",
 	}[request.URL.Path]

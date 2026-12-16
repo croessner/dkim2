@@ -1767,11 +1767,11 @@ type DSNPropagateResponseResult string
 type DSNSignRequest struct {
 	ApiVersion APIVersion `json:"api_version"`
 
-	// Context Administrative tenant only. The daemon derives the exact signing domain from the cryptographically authenticated highest embedded DKIM2 d= value before resolving delivery_status policy.
+	// Context Administrative tenant only. The daemon selects a local delivery_status profile under Section 16.2 from the authenticated highest embedded signature’s rt= domains and requires coverage of the report From.
 	Context DeliveryStatusContext `json:"context"`
 	Draft   DraftVersion          `json:"draft"`
 
-	// Message Postfix Milter-reconstructed RFC 5322 DSN bytes. The authenticated route, not a caller-selected body field, fixes this representation.
+	// Message Postfix Milter-reconstructed or SwitchPost original DSN bytes. The authenticated route, not a caller-selected body field, fixes this representation.
 	Message DSNMessageInput `json:"message"`
 
 	// OuterSmtp Exact observed envelope of the DSN itself. mail_from must be <> and rcpt_to must contain exactly one recipient.
@@ -1850,7 +1850,7 @@ type MessageInput struct {
 // MessageInputFidelity defines model for MessageInput.Fidelity.
 type MessageInputFidelity string
 
-// NullSenderPolicy Declares that an originator adapter on a trusted egress route signs a message whose smtp.mail_from is the null reverse path "<>", such as an automatic reply or a disposition notification. It is required exactly when mail_from is "<>" and refused otherwise. header_from binds the signing domain to the single RFC 5322 From mailbox: the context domain must equal that mailbox domain, and the daemon admits the request only when its own signing.policy.originator.null_sender policy is header_from. A message that already carries a DKIM2-Signature or Message-Instance field, or whose top-level Content-Type is multipart/report with report-type delivery-status, is never eligible: delivery-status notifications are signed only on /v1/dsn/sign. Without both opt-ins, or for such a message, the request is refused as an invalid contract.
+// NullSenderPolicy Declares that an originator adapter on a trusted egress route signs a message whose smtp.mail_from is the null reverse path "<>", such as an automatic reply or a disposition notification. It is required exactly when mail_from is "<>" and refused otherwise. header_from binds the signing domain to the single RFC 5322 From mailbox: the context domain must equal that mailbox domain, and the daemon admits the request only when its own signing.policy.originator.null_sender policy is header_from. A message that already carries a DKIM2-Signature or Message-Instance field, or whose top-level Content-Type is multipart/report with report-type delivery-status, is never eligible: delivery-status notifications are signed only on /v1/dsn/sign or /v1/dsn/switchpost/sign. Without both opt-ins, or for such a message, the request is refused as an invalid contract.
 type NullSenderPolicy string
 
 // OperationResponse Result and disposition are coherent: pass permits accept or continue, fail and permerror require reject, and temperror requires tempfail. Only accept may carry actions.
@@ -2056,7 +2056,7 @@ type SignRequest struct {
 	Draft      DraftVersion   `json:"draft"`
 	Message    MessageInput   `json:"message"`
 
-	// NullSender Declares that an originator adapter on a trusted egress route signs a message whose smtp.mail_from is the null reverse path "<>", such as an automatic reply or a disposition notification. It is required exactly when mail_from is "<>" and refused otherwise. header_from binds the signing domain to the single RFC 5322 From mailbox: the context domain must equal that mailbox domain, and the daemon admits the request only when its own signing.policy.originator.null_sender policy is header_from. A message that already carries a DKIM2-Signature or Message-Instance field, or whose top-level Content-Type is multipart/report with report-type delivery-status, is never eligible: delivery-status notifications are signed only on /v1/dsn/sign. Without both opt-ins, or for such a message, the request is refused as an invalid contract.
+	// NullSender Declares that an originator adapter on a trusted egress route signs a message whose smtp.mail_from is the null reverse path "<>", such as an automatic reply or a disposition notification. It is required exactly when mail_from is "<>" and refused otherwise. header_from binds the signing domain to the single RFC 5322 From mailbox: the context domain must equal that mailbox domain, and the daemon admits the request only when its own signing.policy.originator.null_sender policy is header_from. A message that already carries a DKIM2-Signature or Message-Instance field, or whose top-level Content-Type is multipart/report with report-type delivery-status, is never eligible: delivery-status notifications are signed only on /v1/dsn/sign or /v1/dsn/switchpost/sign. Without both opt-ins, or for such a message, the request is refused as an invalid contract.
 	NullSender *NullSenderPolicy `json:"null_sender,omitempty"`
 	Smtp       SMTPInput         `json:"smtp"`
 }
@@ -2238,6 +2238,9 @@ type CommitDeliveryStatusPropagationJSONRequestBody = DSNPropagateCommitRequest
 // SignDeliveryStatusJSONRequestBody defines body for SignDeliveryStatus for application/json ContentType.
 type SignDeliveryStatusJSONRequestBody = DSNSignRequest
 
+// SignSwitchPostDeliveryStatusJSONRequestBody defines body for SignSwitchPostDeliveryStatus for application/json ContentType.
+type SignSwitchPostDeliveryStatusJSONRequestBody = DSNSignRequest
+
 // ProcessMessageJSONRequestBody defines body for ProcessMessage for application/json ContentType.
 type ProcessMessageJSONRequestBody = ProcessRequest
 
@@ -2412,6 +2415,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/dsn/sign (the `SignDeliveryStatus` operationId).
 	SignDeliveryStatus(ctx context.Context, body SignDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SignSwitchPostDeliveryStatusWithBody Sign a locally generated SwitchPost delivery-status report.
+	//
+	// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+	SignSwitchPostDeliveryStatusWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SignSwitchPostDeliveryStatus Sign a locally generated SwitchPost delivery-status report.
+	//
+	// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+	SignSwitchPostDeliveryStatus(ctx context.Context, body SignSwitchPostDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ProcessMessageWithBody Process one inbound DKIM2 message.
 	//
@@ -2682,6 +2703,44 @@ func (c *Client) SignDeliveryStatusWithBody(ctx context.Context, contentType str
 // Corresponds with POST /v1/dsn/sign (the `SignDeliveryStatus` operationId).
 func (c *Client) SignDeliveryStatus(ctx context.Context, body SignDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSignDeliveryStatusRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SignSwitchPostDeliveryStatusWithBody Sign a locally generated SwitchPost delivery-status report.
+//
+// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+func (c *Client) SignSwitchPostDeliveryStatusWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSignSwitchPostDeliveryStatusRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SignSwitchPostDeliveryStatus Sign a locally generated SwitchPost delivery-status report.
+//
+// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+func (c *Client) SignSwitchPostDeliveryStatus(ctx context.Context, body SignSwitchPostDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSignSwitchPostDeliveryStatusRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3116,6 +3175,46 @@ func NewSignDeliveryStatusRequestWithBody(server string, contentType string, bod
 	return req, nil
 }
 
+// NewSignSwitchPostDeliveryStatusRequest calls the generic SignSwitchPostDeliveryStatus builder with application/json body
+func NewSignSwitchPostDeliveryStatusRequest(server string, body SignSwitchPostDeliveryStatusJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSignSwitchPostDeliveryStatusRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSignSwitchPostDeliveryStatusRequestWithBody constructs an http.Request for the SignSwitchPostDeliveryStatus method, with any body, and a specified content type
+func NewSignSwitchPostDeliveryStatusRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/dsn/switchpost/sign")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewProcessMessageRequest calls the generic ProcessMessage builder with application/json body
 func NewProcessMessageRequest(server string, body ProcessMessageJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -3445,6 +3544,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/dsn/sign (the `SignDeliveryStatus` operationId).
 	SignDeliveryStatusWithResponse(ctx context.Context, body SignDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*SignDeliveryStatusResponse, error)
+
+	// SignSwitchPostDeliveryStatusWithBodyWithResponse Sign a locally generated SwitchPost delivery-status report.
+	//
+	// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+	SignSwitchPostDeliveryStatusWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SignSwitchPostDeliveryStatusResponse, error)
+
+	// SignSwitchPostDeliveryStatusWithResponse Sign a locally generated SwitchPost delivery-status report.
+	//
+	// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+	SignSwitchPostDeliveryStatusWithResponse(ctx context.Context, body SignSwitchPostDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*SignSwitchPostDeliveryStatusResponse, error)
 
 	// ProcessMessageWithBodyWithResponse Process one inbound DKIM2 message.
 	//
@@ -4747,6 +4864,213 @@ func (r SignDeliveryStatusResponse) ContentType() string {
 	return ""
 }
 
+// SignSwitchPostDeliveryStatusResponse200Headers the declared response headers of an HTTP 200 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse200Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse204Headers the declared response headers of an HTTP 204 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse204Headers struct {
+	CacheControl         string
+	Connection           string
+	Date                 *string
+	XDKIM2UnsignedReason string
+}
+
+// SignSwitchPostDeliveryStatusResponse400Headers the declared response headers of an HTTP 400 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse400Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse403Headers the declared response headers of an HTTP 403 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse403Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse408Headers the declared response headers of an HTTP 408 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse408Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse413Headers the declared response headers of an HTTP 413 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse413Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse415Headers the declared response headers of an HTTP 415 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse415Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse417Headers the declared response headers of an HTTP 417 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse417Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse500Headers the declared response headers of an HTTP 500 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse500Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	XContentTypeOptions string
+}
+
+// SignSwitchPostDeliveryStatusResponse503Headers the declared response headers of an HTTP 503 response for SignSwitchPostDeliveryStatus
+type SignSwitchPostDeliveryStatusResponse503Headers struct {
+	CacheControl        string
+	Connection          string
+	ContentLength       string
+	Date                *string
+	RetryAfter          string
+	XContentTypeOptions string
+}
+
+type SignSwitchPostDeliveryStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OperationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *BadRequest
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON408 the response for an HTTP 408 `application/json` response
+	JSON408 *RequestTimeout
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *RequestTooLarge
+	// JSON415 the response for an HTTP 415 `application/json` response
+	JSON415 *UnsupportedMediaType
+	// JSON417 the response for an HTTP 417 `application/json` response
+	JSON417 *ExpectationFailed
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *ServiceUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *SignSwitchPostDeliveryStatusResponse200Headers
+	// Headers204 the parsed response headers for an HTTP 204 response
+	Headers204 *SignSwitchPostDeliveryStatusResponse204Headers
+	// Headers400 the parsed response headers for an HTTP 400 response
+	Headers400 *SignSwitchPostDeliveryStatusResponse400Headers
+	// Headers403 the parsed response headers for an HTTP 403 response
+	Headers403 *SignSwitchPostDeliveryStatusResponse403Headers
+	// Headers408 the parsed response headers for an HTTP 408 response
+	Headers408 *SignSwitchPostDeliveryStatusResponse408Headers
+	// Headers413 the parsed response headers for an HTTP 413 response
+	Headers413 *SignSwitchPostDeliveryStatusResponse413Headers
+	// Headers415 the parsed response headers for an HTTP 415 response
+	Headers415 *SignSwitchPostDeliveryStatusResponse415Headers
+	// Headers417 the parsed response headers for an HTTP 417 response
+	Headers417 *SignSwitchPostDeliveryStatusResponse417Headers
+	// Headers500 the parsed response headers for an HTTP 500 response
+	Headers500 *SignSwitchPostDeliveryStatusResponse500Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *SignSwitchPostDeliveryStatusResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON200() *OperationResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON400() *BadRequest {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON408 returns the response for an HTTP 408 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON408() *RequestTimeout {
+	return r.JSON408
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON413() *RequestTooLarge {
+	return r.JSON413
+}
+
+// GetJSON415 returns the response for an HTTP 415 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON415() *UnsupportedMediaType {
+	return r.JSON415
+}
+
+// GetJSON417 returns the response for an HTTP 417 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON417() *ExpectationFailed {
+	return r.JSON417
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON500() *InternalError {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SignSwitchPostDeliveryStatusResponse) GetJSON503() *ServiceUnavailable {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SignSwitchPostDeliveryStatusResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SignSwitchPostDeliveryStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SignSwitchPostDeliveryStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SignSwitchPostDeliveryStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ProcessMessageResponse200Headers the declared response headers of an HTTP 200 response for ProcessMessage
 type ProcessMessageResponse200Headers struct {
 	CacheControl        string
@@ -5850,6 +6174,36 @@ func (c *ClientWithResponses) SignDeliveryStatusWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseSignDeliveryStatusResponse(rsp)
+}
+
+// SignSwitchPostDeliveryStatusWithBodyWithResponse Sign a locally generated SwitchPost delivery-status report.
+//
+// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+func (c *ClientWithResponses) SignSwitchPostDeliveryStatusWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SignSwitchPostDeliveryStatusResponse, error) {
+	rsp, err := c.SignSwitchPostDeliveryStatusWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSignSwitchPostDeliveryStatusResponse(rsp)
+}
+
+// SignSwitchPostDeliveryStatusWithResponse Sign a locally generated SwitchPost delivery-status report.
+//
+// Disabled unless server.switchpost_dsn_sign_capability_file is configured. Only the trusted local SwitchPost generator may attest its own output with this credential. Never submit incoming mail based on headers or a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with strict RFC 3464 field order and the actual outer envelope. Embedded DKIM2 verification and delivery_status profile policy still apply.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/dsn/switchpost/sign (the `SignSwitchPostDeliveryStatus` operationId).
+func (c *ClientWithResponses) SignSwitchPostDeliveryStatusWithResponse(ctx context.Context, body SignSwitchPostDeliveryStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*SignSwitchPostDeliveryStatusResponse, error) {
+	rsp, err := c.SignSwitchPostDeliveryStatus(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSignSwitchPostDeliveryStatusResponse(rsp)
 }
 
 // ProcessMessageWithBodyWithResponse Process one inbound DKIM2 message.
@@ -8682,6 +9036,474 @@ func ParseSignDeliveryStatusResponse(rsp *http.Response) (*SignDeliveryStatusRes
 		response.Headers500 = &headers
 	case rsp.StatusCode == 503:
 		var headers SignDeliveryStatusResponse503Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSignSwitchPostDeliveryStatusResponse parses an HTTP response from a SignSwitchPostDeliveryStatusWithResponse call
+func ParseSignSwitchPostDeliveryStatusResponse(rsp *http.Response) (*SignSwitchPostDeliveryStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SignSwitchPostDeliveryStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OperationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 408:
+		var dest RequestTimeout
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON408 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest RequestTooLarge
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest UnsupportedMediaType
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON415 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 417:
+		var dest ExpectationFailed
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON417 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers SignSwitchPostDeliveryStatusResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 204:
+		var headers SignSwitchPostDeliveryStatusResponse204Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-DKIM2-Unsigned-Reason"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-DKIM2-Unsigned-Reason", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XDKIM2UnsignedReason = value
+		}
+		response.Headers204 = &headers
+	case rsp.StatusCode == 400:
+		var headers SignSwitchPostDeliveryStatusResponse400Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers400 = &headers
+	case rsp.StatusCode == 403:
+		var headers SignSwitchPostDeliveryStatusResponse403Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers403 = &headers
+	case rsp.StatusCode == 408:
+		var headers SignSwitchPostDeliveryStatusResponse408Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers408 = &headers
+	case rsp.StatusCode == 413:
+		var headers SignSwitchPostDeliveryStatusResponse413Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers413 = &headers
+	case rsp.StatusCode == 415:
+		var headers SignSwitchPostDeliveryStatusResponse415Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers415 = &headers
+	case rsp.StatusCode == 417:
+		var headers SignSwitchPostDeliveryStatusResponse417Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers417 = &headers
+	case rsp.StatusCode == 500:
+		var headers SignSwitchPostDeliveryStatusResponse500Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = value
+		}
+		if values := rsp.Header.Values("Connection"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Connection", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Connection = value
+		}
+		if values := rsp.Header.Values("Content-Length"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Length", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLength = value
+		}
+		if values := rsp.Header.Values("Date"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Date", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Date = &value
+		}
+		if values := rsp.Header.Values("X-Content-Type-Options"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Content-Type-Options", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XContentTypeOptions = value
+		}
+		response.Headers500 = &headers
+	case rsp.StatusCode == 503:
+		var headers SignSwitchPostDeliveryStatusResponse503Headers
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""}); err != nil {

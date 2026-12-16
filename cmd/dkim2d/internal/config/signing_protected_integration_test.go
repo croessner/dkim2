@@ -347,3 +347,34 @@ func writeProtectedSigningJSON(t *testing.T, path string, value any) {
 	}
 	writeProtectedTestFile(t, path, document, 0o600)
 }
+
+// TestSwitchPostOnlyCapability verifies isolation and revocation without a Postfix grant.
+func TestSwitchPostOnlyCapability(t *testing.T) {
+	fixture := newProtectedSigningFixture(t)
+	doc, err := os.ReadFile(fixture.yamlPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	yaml := removeYAMLField(removeYAMLField(string(doc), "  sign_capability_file:"), "  revise_capability_file:")
+	yaml = strings.Replace(yaml, "  dsn_sign_capability_file:", "  switchpost_dsn_sign_capability_file:", 1)
+	writeProtectedTestFile(t, fixture.yamlPath, []byte(yaml), 0o600)
+	owner, err := LoadProtected(fixture.yamlPath, FlagValues{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	prep, err := owner.PrepareRuntime()
+	if err != nil {
+		t.Fatal(err)
+	}
+	grant := prep.SwitchPostDSNSignCapability()
+	runtime, err := owner.CommitRuntime(prep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !grant.Equal(fixture.dsnSignCapability) || prep.DSNSignCapability().Equal(fixture.dsnSignCapability) {
+		t.Error("wrong generator grant")
+	}
+	if err := runtime.Close(); err != nil || grant.Equal(fixture.dsnSignCapability) {
+		t.Fatal("failed to revoke generator grant")
+	}
+}

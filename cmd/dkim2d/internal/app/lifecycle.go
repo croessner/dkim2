@@ -672,6 +672,7 @@ func (l *Lifecycle) bindTransport(
 		preparation.ReviseCapability(),
 		preparation.DSNSignCapability(),
 	)
+	input.switchPostDSNSignCapability = preparation.SwitchPostDSNSignCapability()
 	input = input.withPropagation(startup.propagation, preparation.DSNPropagateCapability())
 	input = input.withBatchRevision(preparation.BatchReviseCapability())
 	input = input.withObservability(startup.telemetry)

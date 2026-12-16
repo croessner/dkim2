@@ -463,6 +463,7 @@ func TestGeneratedStrictHandlerWritesBodylessNotApplicableResponses(t *testing.T
 		body string
 	}{
 		{name: "originator", path: "/v1/sign", body: signBody},
+		{name: "SwitchPost unsigned original", path: switchPostDSNSignPath, body: dsnBody},
 		{name: "delivery status unsigned original", path: "/v1/dsn/sign", body: dsnBody},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -484,7 +485,7 @@ func TestGeneratedStrictHandlerWritesBodylessNotApplicableResponses(t *testing.T
 				len(body) != 0 || response.Header.Get("Content-Type") != "" ||
 				response.Header.Get("Content-Length") != "" ||
 				response.Header.Get("Cache-Control") != cacheControlNoStore || !response.Close ||
-				(testCase.path == "/v1/dsn/sign") != (response.Header.Get("X-DKIM2-Unsigned-Reason") == "unsigned_original") {
+				(testCase.path == dsnSignPath || testCase.path == switchPostDSNSignPath) != (response.Header.Get("X-DKIM2-Unsigned-Reason") == "unsigned_original") {
 				t.Fatalf(
 					"wire response status=%d body=%q type=%q length=%q cache=%q close=%t read=%v close_err=%v",
 					response.StatusCode, body, response.Header.Get("Content-Type"),
@@ -494,7 +495,7 @@ func TestGeneratedStrictHandlerWritesBodylessNotApplicableResponses(t *testing.T
 			}
 		})
 	}
-	if provider.calls != 0 || operations.signCalls != 1 || operations.dsnCalls != 1 {
+	if provider.calls != 0 || operations.signCalls != 1 || operations.dsnCalls != 2 {
 		t.Fatalf("forbidden work: DNS calls=%d sign calls=%d dsn calls=%d",
 			provider.calls, operations.signCalls, operations.dsnCalls)
 	}

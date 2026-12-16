@@ -530,6 +530,10 @@ func TestPrivateNetworkListenerRequiresExplicitMode(t *testing.T) {
 		"    private_key_file: /secure/" + testGeneration + "/server-key.pem\n" +
 		"    ca_file: /secure/" + testGeneration + "/server-ca.pem\n" +
 		"    server_name: dkim2d-inbound"
+	localOnly := strings.Replace(signingYAML(), "server:\n", "server:\n  listen: 10.73.0.2:8080\n"+tlsFields+"\n  switchpost_dsn_sign_capability_file: /secure/"+testGeneration+"/switchpost\n", 1)
+	if _, err := Load([]byte(localOnly), FlagValues{}); CodeOf(err) != CodeInvalidField {
+		t.Fatal("SwitchPost grant accepted on a network listener")
+	}
 	private := strings.Replace(base, "listen: "+defaultListenAddress,
 		"listen: 10.73.0.2:8080\n"+tlsFields, 1)
 	snapshot, err := Load([]byte(private), FlagValues{})

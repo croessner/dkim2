@@ -25,10 +25,13 @@ certification, or universal interoperability claim.
   rows in the compatibility report are historical Draft-04 evidence. There is
   no current Draft-09 Exim execution claim, universal local-scan binary, or
   Exim container image.
-- The daemon supports outgoing null-reverse-path DSN signing only through the
-  Postfix-exclusive route, `delivery_status` profile, route ticket, and
-  protected DSN capability. The library retains a strict generic evidence
-  constructor for trusted integrations. The originator Milter deliberately tempfails every null
+- Outgoing DSN signing requires a dedicated generator capability, a
+  `delivery_status` profile and a route ticket. The Postfix-only
+  `/v1/dsn/sign` and the opt-in [SwitchPost local generator](../../cmd/dkim2d/README.md#switchpost-local-dsn-generator)
+  at `/v1/dsn/switchpost/sign` use separate credentials. SwitchPost must
+  attest its own queue-generated reports and meet strict RFC 3464 ordering.
+  No SwitchPost MTA implementation or end-to-end deployment is included.
+  The originator Milter deliberately tempfails every null
   sender. The dedicated `postfix_dsn` adapter requires the upstream Postfix
   `{postfix_internal_origin}` macro and accepts only EOH-confirmed `bounce`
   with a null outer sender and one recipient. `notify`, `verify`, empty or

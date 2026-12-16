@@ -674,6 +674,87 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/dsn/switchpost/sign:
+    post:
+      operationId: signSwitchPostDeliveryStatus
+      summary: Sign a locally generated SwitchPost delivery-status report.
+      description: >
+        Disabled unless server.switchpost_dsn_sign_capability_file is configured.
+        Only the trusted local SwitchPost generator may attest its own output
+        with this credential. Never submit incoming mail based on headers or
+        a null sender. Supply exact final pre-dot-stuffing RFC 5322 bytes with
+        strict RFC 3464 field order and the actual outer envelope. Embedded
+        DKIM2 verification and delivery_status profile policy still apply.
+      security:
+        - switchPostDSNSignCapability: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DSNSignRequest"
+      responses:
+        "200":
+          description: Delivery-status signing completed with a coherent result.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-Content-Type-Options:
+              $ref: "#/components/headers/ContentTypeOptions"
+            Content-Length:
+              $ref: "#/components/headers/ContentLength"
+            Connection:
+              $ref: "#/components/headers/Connection"
+            Date:
+              $ref: "#/components/headers/Date"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationResponse"
+        "204":
+          description: >
+            The report cannot be DKIM2 signed and the caller delivers it
+            unsigned and unchanged, as a classic RFC 3464 notification,
+            without a terminal decision or mutation. The required
+            X-DKIM2-Unsigned-Reason header names the closed reason.
+            unsigned_original: the returned original carries no
+            DKIM2-Signature header field at all and the operator configured
+            signing.policy.delivery_status.unsigned_original as continue;
+            under the default reject policy this reason is never produced.
+            delivery_status_identity_unavailable: the embedded original
+            verified, but no local delivery_status profile domain
+            relaxed-matches an rt= address of its highest DKIM2-Signature
+            (Draft-09 Sections 7.1 item 4 and 16.2), for example a bounce of
+            a message this system sent to a remote recipient.
+            delivery_status_from_not_authentic: matching profile domains
+            exist, but none makes the report's own From header field
+            Authentic (Draft-09 Sections 11 and 12.4). A report is never
+            signed under a domain that fails either rule.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            Connection:
+              $ref: "#/components/headers/Connection"
+            Date:
+              $ref: "#/components/headers/Date"
+            X-DKIM2-Unsigned-Reason:
+              $ref: "#/components/headers/UnsignedReason"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "408":
+          $ref: "#/components/responses/RequestTimeout"
+        "413":
+          $ref: "#/components/responses/RequestTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "417":
+          $ref: "#/components/responses/ExpectationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /v1/dsn/propagate:
     post:
       operationId: propagateDeliveryStatus
@@ -813,6 +894,11 @@ components:
         Generation-bound local delivery-status signing capability. This
         credential is distinct from process, originator-signing, and revision
         capabilities and is not intended for remote transport.
+    switchPostDSNSignCapability:
+      type: apiKey
+      in: header
+      name: X-DKIM2-SwitchPost-DSN-Sign-Capability
+      description: Unpadded base64url of the distinct 32-byte local generator capability.
     dsnPropagateCapability:
       type: apiKey
       in: header
@@ -1137,7 +1223,7 @@ components:
         DKIM2-Signature or Message-Instance field, or whose top-level
         Content-Type is multipart/report with report-type delivery-status,
         is never eligible: delivery-status notifications are signed only on
-        /v1/dsn/sign. Without both opt-ins, or for such a message, the
+        /v1/dsn/sign or /v1/dsn/switchpost/sign. Without both opt-ins, or for such a message, the
         request is refused as an invalid contract.
       enum:
         - header_from
@@ -1186,7 +1272,7 @@ components:
           $ref: "#/components/schemas/DraftVersion"
         message:
           description: >
-            Postfix Milter-reconstructed RFC 5322 DSN bytes. The authenticated
+            Postfix Milter-reconstructed or SwitchPost original DSN bytes. The authenticated
             route, not a caller-selected body field, fixes this representation.
           allOf:
             - $ref: "#/components/schemas/DSNMessageInput"
@@ -1198,9 +1284,9 @@ components:
             - $ref: "#/components/schemas/SMTPInput"
         context:
           description: >
-            Administrative tenant only. The daemon derives the exact signing
-            domain from the cryptographically authenticated highest embedded
-            DKIM2 d= value before resolving delivery_status policy.
+            Administrative tenant only. The daemon selects a local delivery_status
+            profile under Section 16.2 from the authenticated highest embedded
+            signature’s rt= domains and requires coverage of the report From.
           allOf:
             - $ref: "#/components/schemas/DeliveryStatusContext"
     DSNPropagateRequest:

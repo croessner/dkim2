@@ -288,6 +288,14 @@ func (c ServerConfig) DSNSignCapabilityFile() string {
 	return c.state.dsnSignCapabilityFile
 }
 
+// SwitchPostDSNSignCapabilityFile returns the protected delivery-status signing capability path.
+func (c ServerConfig) SwitchPostDSNSignCapabilityFile() string {
+	if c.state == nil {
+		return ""
+	}
+	return c.state.switchPostDSNSignCapabilityFile
+}
+
 // ProcessDefaultTenant returns the fallback tenant of the process route. An
 // empty value means no tenant is available and locality is not evaluated.
 func (s Snapshot) ProcessDefaultTenant() string {
@@ -335,12 +343,17 @@ func (c ServerConfig) DSNSignEnabled() bool {
 	return c.state != nil && c.state.dsnSignCapabilityFile != ""
 }
 
+// SwitchPostDSNSignEnabled reports whether delivery-status signing has explicit capability authority.
+func (c ServerConfig) SwitchPostDSNSignEnabled() bool {
+	return c.state != nil && c.state.switchPostDSNSignCapabilityFile != ""
+}
+
 // SigningRouteEnabled reports whether any capability authorizes a route that
 // invokes the signing application service directly: sign, revise, batch revise,
 // or DSN sign. Propagation is deliberately excluded: it owns a separate
 // capability and a separate service seam.
 func (c ServerConfig) SigningRouteEnabled() bool {
-	return c.SignEnabled() || c.ReviseEnabled() || c.BatchReviseEnabled() || c.DSNSignEnabled()
+	return c.SignEnabled() || c.ReviseEnabled() || c.BatchReviseEnabled() || c.DSNSignEnabled() || c.SwitchPostDSNSignEnabled()
 }
 
 // AnyRouteCapability reports whether any route capability beyond the process

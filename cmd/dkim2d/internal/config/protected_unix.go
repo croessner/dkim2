@@ -34,6 +34,7 @@ const (
 	protectedReviseCapability
 	protectedBatchReviseCapability
 	protectedDSNSignCapability
+	protectedSwitchPostDSNSignCapability
 	protectedDSNPropagateCapability
 	protectedHMAC
 	protectedRedisPassword
@@ -317,6 +318,12 @@ func selectedProtectedPaths(snapshot Snapshot) []selectedProtectedPath {
 				role: protectedDSNSignCapability,
 			})
 		}
+		if snapshot.Server().SwitchPostDSNSignEnabled() {
+			paths = append(paths, selectedProtectedPath{
+				path: snapshot.Server().SwitchPostDSNSignCapabilityFile(),
+				role: protectedSwitchPostDSNSignCapability,
+			})
+		}
 		if snapshot.Server().DSNPropagateEnabled() {
 			paths = append(paths, selectedProtectedPath{
 				path: snapshot.Server().DSNPropagateCapabilityFile(),
@@ -471,6 +478,12 @@ func buildProtectedState(
 			}
 			copy(state.dsnSignCapability[:], file.data)
 			state.hasDSNSign = true
+		case protectedSwitchPostDSNSignCapability:
+			if err := validateExactKey(file.data); err != nil {
+				return nil, err
+			}
+			copy(state.switchPostDSNSignCapability[:], file.data)
+			state.hasSwitchPostDSNSign = true
 		case protectedDSNPropagateCapability:
 			if err := validateExactKey(file.data); err != nil {
 				return nil, err
@@ -554,9 +567,10 @@ func buildProtectedState(
 			state.hasRevise != snapshot.Server().ReviseEnabled() ||
 			state.hasBatchRevise != snapshot.Server().BatchReviseEnabled() ||
 			state.hasDSNSign != snapshot.Server().DSNSignEnabled() ||
+			state.hasSwitchPostDSNSign != snapshot.Server().SwitchPostDSNSignEnabled() ||
 			state.hasDSNPropagate != snapshot.Server().DSNPropagateEnabled() ||
 			!signingDatasourceConsumed(
-				state.hasSign || state.hasRevise || state.hasBatchRevise || state.hasDSNSign || state.hasDSNPropagate,
+				state.hasSign || state.hasRevise || state.hasBatchRevise || state.hasDSNSign || state.hasSwitchPostDSNSign || state.hasDSNPropagate,
 				snapshot.ProcessDefaultTenant(),
 			) {
 			return nil, newError(CodeProtectedContent)
@@ -748,7 +762,7 @@ func validateProtectedFileMetadata(
 	requireSingleLink := role != protectedCA && role != protectedDatasourceCA
 	switch role {
 	case protectedYAML, protectedCapability, protectedSignCapability,
-		protectedReviseCapability, protectedBatchReviseCapability, protectedDSNSignCapability,
+		protectedReviseCapability, protectedBatchReviseCapability, protectedDSNSignCapability, protectedSwitchPostDSNSignCapability,
 		protectedDSNPropagateCapability, protectedHMAC,
 		protectedRedisPassword, protectedRedisSentinelPassword,
 		protectedDatasourcePassword, protectedServerCertificate, protectedServerPrivateKey,
@@ -787,7 +801,7 @@ func protectedSizeAccepted(role protectedFileRole, size int64) bool {
 	case protectedYAML:
 		return size >= 1 && size <= maxYAMLDocumentBytes
 	case protectedCapability, protectedSignCapability, protectedReviseCapability, protectedBatchReviseCapability,
-		protectedDSNSignCapability, protectedDSNPropagateCapability,
+		protectedDSNSignCapability, protectedSwitchPostDSNSignCapability, protectedDSNPropagateCapability,
 		protectedHMAC:
 		return size == exactKeyBytes
 	case protectedRedisPassword, protectedRedisSentinelPassword:
@@ -813,7 +827,7 @@ func protectedReadCap(role protectedFileRole) int {
 	case protectedYAML:
 		return maxYAMLDocumentBytes
 	case protectedCapability, protectedSignCapability, protectedReviseCapability, protectedBatchReviseCapability,
-		protectedDSNSignCapability, protectedDSNPropagateCapability,
+		protectedDSNSignCapability, protectedSwitchPostDSNSignCapability, protectedDSNPropagateCapability,
 		protectedHMAC:
 		return exactKeyBytes
 	case protectedRedisPassword, protectedRedisSentinelPassword:

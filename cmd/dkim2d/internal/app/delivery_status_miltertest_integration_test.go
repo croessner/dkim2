@@ -679,3 +679,8 @@ func firstDifferentByte(left, right []byte) int {
 	}
 	return limit
 }
+
+// SignSwitchPostDeliveryStatus rejects non-Postfix signing in this harness.
+func (*deliveryStatusHarnessService) SignSwitchPostDeliveryStatus(context.Context, generated.SignSwitchPostDeliveryStatusRequestObject) (generated.SignSwitchPostDeliveryStatusResponseObject, error) {
+	return nil, errors.New("unexpected harness operation")
+}

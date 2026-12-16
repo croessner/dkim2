@@ -184,30 +184,31 @@ type tracingState struct {
 }
 
 type serverState struct {
-	messageBytes               int
-	listen                     string
-	privateNetwork             bool
-	tlsCertificateFile         string
-	tlsPrivateKeyFile          string
-	tlsCAFile                  string
-	tlsServerName              string
-	capabilityFile             string
-	signCapabilityFile         string
-	reviseCapabilityFile       string
-	batchReviseCapabilityFile  string
-	dsnSignCapabilityFile      string
-	dsnPropagateCapabilityFile string
-	readHeaderTimeout          time.Duration
-	readTimeout                time.Duration
-	writeTimeout               time.Duration
-	requestDeadline            time.Duration
-	shutdownTimeout            time.Duration
-	maxInFlight                uint8
-	maxWaiters                 uint16
-	admissionWait              time.Duration
-	workingSetBytes            uint64
-	batchAggregateBytes        int
-	batchMaxInFlight           uint8
+	messageBytes                    int
+	listen                          string
+	privateNetwork                  bool
+	tlsCertificateFile              string
+	tlsPrivateKeyFile               string
+	tlsCAFile                       string
+	tlsServerName                   string
+	capabilityFile                  string
+	signCapabilityFile              string
+	reviseCapabilityFile            string
+	batchReviseCapabilityFile       string
+	dsnSignCapabilityFile           string
+	switchPostDSNSignCapabilityFile string
+	dsnPropagateCapabilityFile      string
+	readHeaderTimeout               time.Duration
+	readTimeout                     time.Duration
+	writeTimeout                    time.Duration
+	requestDeadline                 time.Duration
+	shutdownTimeout                 time.Duration
+	maxInFlight                     uint8
+	maxWaiters                      uint16
+	admissionWait                   time.Duration
+	workingSetBytes                 uint64
+	batchAggregateBytes             int
+	batchMaxInFlight                uint8
 }
 
 type signingState struct {
@@ -474,6 +475,9 @@ func validateSnapshot(values map[string]rawValue, presence map[string]Presence) 
 		}
 		if server.dsnSignCapabilityFile != "" {
 			protectedPaths = append(protectedPaths, server.dsnSignCapabilityFile)
+		}
+		if server.switchPostDSNSignCapabilityFile != "" {
+			protectedPaths = append(protectedPaths, server.switchPostDSNSignCapabilityFile)
 		}
 		if server.dsnPropagateCapabilityFile != "" {
 			protectedPaths = append(protectedPaths, server.dsnPropagateCapabilityFile)
@@ -763,43 +767,50 @@ func parseServer(values map[string]rawValue) (serverState, error) {
 	reviseCapability := text(values, pathServerReviseCapability)
 	batchReviseCapability := text(values, pathServerBatchReviseCapability)
 	dsnSignCapability := text(values, pathServerDSNSignCapability)
+	switchPostDSNSignCapability := text(values, pathServerSwitchPostDSNSignCapability)
 	dsnPropagateCapability := text(values, pathServerDSNPropagateCapability)
 	privateNetwork := listenerMode == valueListenerPrivate
-	if (listenerMode != defaultListenerMode && !privateNetwork) ||
+	if (privateNetwork && switchPostDSNSignCapability != "") ||
+		(listenerMode != defaultListenerMode && !privateNetwork) ||
 		!validServerListener(listen, privateNetwork) || !validProtectedPath(capability) ||
 		(privateNetwork && (!validProtectedPath(tlsCertificate) || !validProtectedPath(tlsPrivateKey) ||
 			!validProtectedPath(tlsCA) || !ValidTLSServerName(tlsServerName))) ||
 		(!privateNetwork && (tlsCertificate != "" || tlsPrivateKey != "" || tlsCA != "" || tlsServerName != "")) ||
-		readHeader > read || read > deadline || deadline > time.Duration(1<<63-1)-time.Second ||
-		write < deadline+time.Second {
+		!validServerDeadlines(readHeader, read, deadline, write) {
 		return serverState{}, newError(CodeInvalidField)
 	}
 	return serverState{
-		messageBytes:               int(messageBytes),
-		listen:                     listen,
-		privateNetwork:             privateNetwork,
-		tlsCertificateFile:         tlsCertificate,
-		tlsPrivateKeyFile:          tlsPrivateKey,
-		tlsCAFile:                  tlsCA,
-		tlsServerName:              tlsServerName,
-		capabilityFile:             capability,
-		signCapabilityFile:         signCapability,
-		reviseCapabilityFile:       reviseCapability,
-		batchReviseCapabilityFile:  batchReviseCapability,
-		dsnSignCapabilityFile:      dsnSignCapability,
-		dsnPropagateCapabilityFile: dsnPropagateCapability,
-		readHeaderTimeout:          readHeader,
-		readTimeout:                read,
-		writeTimeout:               write,
-		requestDeadline:            deadline,
-		shutdownTimeout:            shutdown,
-		maxInFlight:                uint8(maxInFlight),
-		maxWaiters:                 resources.maxWaiters,
-		admissionWait:              admission,
-		workingSetBytes:            resources.workingSetBytes,
-		batchAggregateBytes:        resources.batchAggregateBytes,
-		batchMaxInFlight:           resources.batchMaxInFlight,
+		messageBytes:                    int(messageBytes),
+		listen:                          listen,
+		privateNetwork:                  privateNetwork,
+		tlsCertificateFile:              tlsCertificate,
+		tlsPrivateKeyFile:               tlsPrivateKey,
+		tlsCAFile:                       tlsCA,
+		tlsServerName:                   tlsServerName,
+		capabilityFile:                  capability,
+		signCapabilityFile:              signCapability,
+		reviseCapabilityFile:            reviseCapability,
+		batchReviseCapabilityFile:       batchReviseCapability,
+		dsnSignCapabilityFile:           dsnSignCapability,
+		switchPostDSNSignCapabilityFile: switchPostDSNSignCapability,
+		dsnPropagateCapabilityFile:      dsnPropagateCapability,
+		readHeaderTimeout:               readHeader,
+		readTimeout:                     read,
+		writeTimeout:                    write,
+		requestDeadline:                 deadline,
+		shutdownTimeout:                 shutdown,
+		maxInFlight:                     uint8(maxInFlight),
+		maxWaiters:                      resources.maxWaiters,
+		admissionWait:                   admission,
+		workingSetBytes:                 resources.workingSetBytes,
+		batchAggregateBytes:             resources.batchAggregateBytes,
+		batchMaxInFlight:                resources.batchMaxInFlight,
 	}, nil
+}
+
+// validServerDeadlines reserves a full second to write the response after processing.
+func validServerDeadlines(readHeader, read, deadline, write time.Duration) bool {
+	return readHeader <= read && read <= deadline && deadline <= time.Duration(1<<63-1)-time.Second && write >= deadline+time.Second
 }
 
 // serverResources is the validated admission waiters, process budget, and
@@ -897,6 +908,7 @@ func parseSigning(
 			pathServerReviseCapability,
 			pathServerBatchReviseCapability,
 			pathServerDSNSignCapability,
+			pathServerSwitchPostDSNSignCapability,
 			pathServerDSNPropagateCapability,
 		} {
 			if presence[path].Explicit() {
@@ -972,8 +984,9 @@ func parseSigning(
 	revisePresent := presence[pathServerReviseCapability].Explicit()
 	batchRevisePresent := presence[pathServerBatchReviseCapability].Explicit()
 	dsnSignPresent := presence[pathServerDSNSignCapability].Explicit()
+	switchPostDSNSignPresent := presence[pathServerSwitchPostDSNSignCapability].Explicit()
 	propagatePresent := presence[pathServerDSNPropagateCapability].Explicit()
-	anyRouteCapability := signPresent || revisePresent || batchRevisePresent || dsnSignPresent || propagatePresent
+	anyRouteCapability := signPresent || revisePresent || batchRevisePresent || dsnSignPresent || switchPostDSNSignPresent || propagatePresent
 	if !signingDatasourceConsumed(anyRouteCapability, defaultTenant) {
 		return signingState{}, newError(CodeInvalidMatrix)
 	}
@@ -1015,6 +1028,9 @@ func parseSigning(
 	}
 	if dsnSignPresent {
 		paths = append(paths, server.dsnSignCapabilityFile)
+	}
+	if switchPostDSNSignPresent {
+		paths = append(paths, server.switchPostDSNSignCapabilityFile)
 	}
 	if propagatePresent {
 		paths = append(paths, server.dsnPropagateCapabilityFile)

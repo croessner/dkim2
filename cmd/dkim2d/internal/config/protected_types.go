@@ -46,21 +46,23 @@ type protectedState struct {
 
 	snapshot Snapshot
 
-	capability             [32]byte
-	signCapability         [32]byte
-	reviseCapability       [32]byte
-	batchReviseCapability  [32]byte
-	dsnSignCapability      [32]byte
-	dsnPropagateCapability [32]byte
-	serverTLS              *tls.Config
-	hasSign                bool
-	hasRevise              bool
-	hasBatchRevise         bool
-	hasDSNSign             bool
-	hasDSNPropagate        bool
-	signingStore           *signingstore.Runtime
-	hmac                   [32]byte
-	hasHMAC                bool
+	capability                  [32]byte
+	signCapability              [32]byte
+	reviseCapability            [32]byte
+	batchReviseCapability       [32]byte
+	dsnSignCapability           [32]byte
+	switchPostDSNSignCapability [32]byte
+	dsnPropagateCapability      [32]byte
+	serverTLS                   *tls.Config
+	hasSign                     bool
+	hasRevise                   bool
+	hasBatchRevise              bool
+	hasDSNSign                  bool
+	hasSwitchPostDSNSign        bool
+	hasDSNPropagate             bool
+	signingStore                *signingstore.Runtime
+	hmac                        [32]byte
+	hasHMAC                     bool
 
 	redisPassword              []byte
 	redisSentinelPassword      []byte
@@ -218,6 +220,12 @@ type ReviseCapability struct {
 
 // DSNSignCapability is a comparison-only opaque delivery-status authorization value.
 type DSNSignCapability struct {
+	state *protectedState
+	token *runtimeToken
+}
+
+// SwitchPostDSNSignCapability is a comparison-only opaque delivery-status authorization value.
+type SwitchPostDSNSignCapability struct {
 	state *protectedState
 	token *runtimeToken
 }
@@ -397,6 +405,14 @@ func (p *RuntimePreparation) DSNSignCapability() DSNSignCapability {
 	return DSNSignCapability{state: p.state, token: p.token}
 }
 
+// SwitchPostDSNSignCapability returns the non-owning post-commit delivery-status capability.
+func (p *RuntimePreparation) SwitchPostDSNSignCapability() SwitchPostDSNSignCapability {
+	if p == nil {
+		return SwitchPostDSNSignCapability{}
+	}
+	return SwitchPostDSNSignCapability{state: p.state, token: p.token}
+}
+
 // DSNPropagateCapability returns the non-owning post-commit propagation capability.
 func (p *RuntimePreparation) DSNPropagateCapability() DSNPropagateCapability {
 	if p == nil {
@@ -433,7 +449,7 @@ func (p *RuntimePreparation) SigningStore() *signingstore.Runtime {
 	if p.state.phase != protectedPreparedForRuntime ||
 		p.state.runtimeToken != p.token ||
 		!signingDatasourceConsumed(
-			p.state.hasSign || p.state.hasRevise || p.state.hasBatchRevise || p.state.hasDSNSign ||
+			p.state.hasSign || p.state.hasRevise || p.state.hasBatchRevise || p.state.hasDSNSign || p.state.hasSwitchPostDSNSign ||
 				p.state.hasDSNPropagate,
 			p.state.snapshot.ProcessDefaultTenant(),
 		) {
@@ -615,6 +631,11 @@ func (c DSNSignCapability) Equal(candidate []byte) bool {
 	return equalProtectedCapability(c.state, c.token, candidate, protectedDSNSign)
 }
 
+// Equal performs an exact constant-time delivery-status capability comparison.
+func (c SwitchPostDSNSignCapability) Equal(candidate []byte) bool {
+	return equalProtectedCapability(c.state, c.token, candidate, protectedSwitchPostDSNSign)
+}
+
 // Equal performs an exact constant-time propagation capability comparison.
 func (c DSNPropagateCapability) Equal(candidate []byte) bool {
 	return equalProtectedCapability(c.state, c.token, candidate, protectedDSNPropagate)
@@ -627,6 +648,7 @@ const (
 	protectedRevise
 	protectedBatchRevise
 	protectedDSNSign
+	protectedSwitchPostDSNSign
 	protectedDSNPropagate
 )
 
@@ -668,6 +690,11 @@ func equalProtectedCapability(
 			return false
 		}
 		expected = &state.dsnSignCapability
+	case protectedSwitchPostDSNSign:
+		if !state.hasSwitchPostDSNSign {
+			return false
+		}
+		expected = &state.switchPostDSNSignCapability
 	case protectedDSNPropagate:
 		if !state.hasDSNPropagate {
 			return false
@@ -735,11 +762,13 @@ func (s *protectedState) clearProtected(releasedBy protectedPhase) {
 	s.reviseCapability = [32]byte{}
 	s.batchReviseCapability = [32]byte{}
 	s.dsnSignCapability = [32]byte{}
+	s.switchPostDSNSignCapability = [32]byte{}
 	s.dsnPropagateCapability = [32]byte{}
 	s.hasSign = false
 	s.hasRevise = false
 	s.hasBatchRevise = false
 	s.hasDSNSign = false
+	s.hasSwitchPostDSNSign = false
 	s.hasDSNPropagate = false
 	s.serverTLS = nil
 	if s.signingStore != nil {
@@ -847,6 +876,9 @@ func enabledProtectedKeys(state *protectedState) []*[32]byte {
 	}
 	if state.hasDSNSign {
 		keys = append(keys, &state.dsnSignCapability)
+	}
+	if state.hasSwitchPostDSNSign {
+		keys = append(keys, &state.switchPostDSNSignCapability)
 	}
 	if state.hasDSNPropagate {
 		keys = append(keys, &state.dsnPropagateCapability)
@@ -1039,6 +1071,25 @@ func (DSNSignCapability) MarshalJSON() ([]byte, error) { return nil, newError(Co
 
 // MarshalText rejects text serialization of the delivery-status capability.
 func (DSNSignCapability) MarshalText() ([]byte, error) { return nil, newError(CodeSerialization) }
+
+// String returns a constant content-free delivery-status capability representation.
+func (SwitchPostDSNSignCapability) String() string { return protectedRedactedText }
+
+// GoString returns a constant content-free delivery-status capability representation.
+func (SwitchPostDSNSignCapability) GoString() string { return protectedRedactedText }
+
+// Format prevents formatting verbs from exposing the delivery-status capability.
+func (SwitchPostDSNSignCapability) Format(state fmt.State, _ rune) { writeProtectedRedacted(state) }
+
+// MarshalJSON rejects serialization of the delivery-status capability.
+func (SwitchPostDSNSignCapability) MarshalJSON() ([]byte, error) {
+	return nil, newError(CodeSerialization)
+}
+
+// MarshalText rejects text serialization of the delivery-status capability.
+func (SwitchPostDSNSignCapability) MarshalText() ([]byte, error) {
+	return nil, newError(CodeSerialization)
+}
 
 // String returns a constant content-free propagation capability representation.
 func (DSNPropagateCapability) String() string { return protectedRedactedText }

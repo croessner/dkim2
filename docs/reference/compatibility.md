@@ -218,7 +218,7 @@ declarations):
 - No exported declaration is added, removed, or changed.
 - Changed: the direct requirement `golang.org/x/net` moves from `v0.61.0` to
   `v0.62.0` (CVE-2026-78661 in `golang.org/x/net/html`, a package this module
-  does not import). The toolchain is Go 1.27.4 since `v0.4.0`.
+  does not import). The toolchain moved to Go 1.27.4 in `v0.4.0`.
 
 Interop behavior date (`v0.4.2`):
 
@@ -228,6 +228,18 @@ Interop behavior date (`v0.4.2`):
   tag names the day the daemon's signing, verification, or emission behavior
   last changed, and the DNS-03 verification rules changed it. `v0.4.0` and
   `v0.4.1` already verify by DNS-03 but still stamp `2026-11-02`.
+
+SwitchPost delivery status and dependency review (`v0.4.3`)
+
+- The new [SwitchPost signing route](../../cmd/dkim2d/README.md#switchpost-local-dsn-generator)
+  is loopback-only and disabled by default. Existing Postfix authorization
+  and request shapes are unchanged. The optional daemon behavior stamp
+  advances to `2026-12-16`.
+- Go 1.27.5 builds the release. The root API reviewed at
+  `5a8fa6e593f95107edece66223a8ac4e288a0093` retains all 933 declarations.
+  Only the direct requirements changed to `golang.org/x/net v0.65.0`
+  and `golang.org/x/sys v0.51.0`. The API manifest SHA-256 is
+  `1bb0d1b1b1cb096edb9453d75996fd0c9d80ece52d31edc719b68cef41a36f4a`.
 
 `DescribeRecordedChain` parses the CRLF header section with the verifier's
 extraction and collection rules under the default limits and returns what each

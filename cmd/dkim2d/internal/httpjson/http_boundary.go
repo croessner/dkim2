@@ -31,6 +31,7 @@ const (
 	batchRevisePath        = "/v1/revise/batch"
 	batchCapabilitiesPath  = "/v1/revise/batch/capabilities"
 	dsnSignPath            = "/v1/dsn/sign"
+	switchPostDSNSignPath  = "/v1/dsn/switchpost/sign"
 	dsnPropagatePath       = "/v1/dsn/propagate"
 	dsnPropagateCommitPath = "/v1/dsn/propagate/commit"
 	metricsAllowMethod     = "GET"
@@ -79,26 +80,27 @@ type BoundaryConfig struct {
 
 // HTTPBoundary owns route, admission, validation, and generated-adapter ordering.
 type HTTPBoundary struct {
-	messageBytes       int
-	sizing             workingSetSizing
-	batchSizing        workingSetSizing
-	batchAdmission     *processAdmission
-	authority          string
-	deadline           time.Duration
-	matcher            capabilityMatcher
-	signMatcher        capabilityMatcher
-	reviseMatcher      capabilityMatcher
-	batchReviseMatcher capabilityMatcher
-	dsnSignMatcher     capabilityMatcher
-	propagateMatcher   capabilityMatcher
-	readiness          readinessSource
-	validator          *RequestValidator
-	admission          *processAdmission
-	strict             *strictAdapter
-	generated          generated.ServerInterface
-	fatal              FatalNotifier
-	metrics            *observability.Metrics
-	telemetry          *observability.Runtime
+	messageBytes             int
+	sizing                   workingSetSizing
+	batchSizing              workingSetSizing
+	batchAdmission           *processAdmission
+	authority                string
+	deadline                 time.Duration
+	matcher                  capabilityMatcher
+	signMatcher              capabilityMatcher
+	reviseMatcher            capabilityMatcher
+	batchReviseMatcher       capabilityMatcher
+	dsnSignMatcher           capabilityMatcher
+	switchPostDSNSignMatcher capabilityMatcher
+	propagateMatcher         capabilityMatcher
+	readiness                readinessSource
+	validator                *RequestValidator
+	admission                *processAdmission
+	strict                   *strictAdapter
+	generated                generated.ServerInterface
+	fatal                    FatalNotifier
+	metrics                  *observability.Metrics
+	telemetry                *observability.Runtime
 }
 
 // NewHTTPBoundary constructs one immutable process-local HTTP handler.
@@ -154,25 +156,26 @@ func NewHTTPBoundary(
 		return nil, errHTTPBoundaryConfig
 	}
 	boundary := &HTTPBoundary{
-		messageBytes:       config.MessageBytes,
-		sizing:             resources.sizing,
-		batchSizing:        resources.batchSizing,
-		batchAdmission:     resources.batchAdmission,
-		authority:          config.Authority,
-		deadline:           config.RequestDeadline,
-		matcher:            matcher,
-		signMatcher:        parsed.signMatcher,
-		reviseMatcher:      parsed.reviseMatcher,
-		batchReviseMatcher: parsed.batchReviseMatcher,
-		dsnSignMatcher:     parsed.dsnSignMatcher,
-		propagateMatcher:   parsed.propagateMatcher,
-		readiness:          readiness,
-		validator:          validator,
-		admission:          resources.admission,
-		strict:             strict,
-		fatal:              notifier,
-		metrics:            metrics,
-		telemetry:          telemetry,
+		messageBytes:             config.MessageBytes,
+		sizing:                   resources.sizing,
+		batchSizing:              resources.batchSizing,
+		batchAdmission:           resources.batchAdmission,
+		authority:                config.Authority,
+		deadline:                 config.RequestDeadline,
+		matcher:                  matcher,
+		signMatcher:              parsed.signMatcher,
+		reviseMatcher:            parsed.reviseMatcher,
+		batchReviseMatcher:       parsed.batchReviseMatcher,
+		dsnSignMatcher:           parsed.dsnSignMatcher,
+		switchPostDSNSignMatcher: parsed.switchPostDSNSignMatcher,
+		propagateMatcher:         parsed.propagateMatcher,
+		readiness:                readiness,
+		validator:                validator,
+		admission:                resources.admission,
+		strict:                   strict,
+		fatal:                    notifier,
+		metrics:                  metrics,
+		telemetry:                telemetry,
 	}
 	boundary.generated = generated.NewStrictHandlerWithOptions(
 		strict,
@@ -205,6 +208,7 @@ type signMatcherDependency struct{ capabilityMatcher }
 type reviseMatcherDependency struct{ capabilityMatcher }
 type batchReviseMatcherDependency struct{ capabilityMatcher }
 type dsnSignMatcherDependency struct{ capabilityMatcher }
+type switchPostDSNSignMatcherDependency struct{ capabilityMatcher }
 type propagateMatcherDependency struct{ capabilityMatcher }
 
 // parseBoundaryDependencies accepts at most one optional runtime, operation
@@ -243,6 +247,11 @@ func parseBoundaryDependencies(values []any) (boundaryDependencies, bool) {
 				return boundaryDependencies{}, false
 			}
 			parsed.dsnSignMatcher = typed.capabilityMatcher
+		case switchPostDSNSignMatcherDependency:
+			if !nilInterfaceValue(parsed.switchPostDSNSignMatcher) || nilInterfaceValue(typed.capabilityMatcher) {
+				return boundaryDependencies{}, false
+			}
+			parsed.switchPostDSNSignMatcher = typed.capabilityMatcher
 		case batchReviseMatcherDependency:
 			if !nilInterfaceValue(parsed.batchReviseMatcher) || nilInterfaceValue(typed.capabilityMatcher) {
 				return boundaryDependencies{}, false
@@ -266,14 +275,15 @@ func parseBoundaryDependencies(values []any) (boundaryDependencies, bool) {
 // boundaryDependencies collects the optional runtime, application services,
 // and per-operation credential matchers of one HTTP boundary.
 type boundaryDependencies struct {
-	runtime            *observability.Runtime
-	operation          app.OperationService
-	propagation        app.PropagationService
-	signMatcher        capabilityMatcher
-	reviseMatcher      capabilityMatcher
-	batchReviseMatcher capabilityMatcher
-	dsnSignMatcher     capabilityMatcher
-	propagateMatcher   capabilityMatcher
+	runtime                  *observability.Runtime
+	operation                app.OperationService
+	propagation              app.PropagationService
+	signMatcher              capabilityMatcher
+	reviseMatcher            capabilityMatcher
+	batchReviseMatcher       capabilityMatcher
+	dsnSignMatcher           capabilityMatcher
+	switchPostDSNSignMatcher capabilityMatcher
+	propagateMatcher         capabilityMatcher
 }
 
 // coherent reports whether every enabled service owns a credential matcher
@@ -282,7 +292,7 @@ type boundaryDependencies struct {
 func (d boundaryDependencies) coherent() bool {
 	signingEnabled := !nilInterfaceValue(d.operation)
 	signingMatchers := !nilInterfaceValue(d.signMatcher) ||
-		!nilInterfaceValue(d.reviseMatcher) || !nilInterfaceValue(d.dsnSignMatcher) || !nilInterfaceValue(d.batchReviseMatcher)
+		!nilInterfaceValue(d.reviseMatcher) || !nilInterfaceValue(d.dsnSignMatcher) || !nilInterfaceValue(d.switchPostDSNSignMatcher) || !nilInterfaceValue(d.batchReviseMatcher)
 	if !nilInterfaceValue(d.batchReviseMatcher) {
 		service, ok := d.operation.(app.BatchRevisionService)
 		if !ok || nilInterfaceValue(service) {
@@ -457,6 +467,8 @@ func httpObservationRoute(request *http.Request) (string, string) {
 		return observationRevise, batchCapabilitiesPath
 	case dsnSignPath:
 		return observationDSNSign, dsnSignPath
+	case switchPostDSNSignPath:
+		return observationDSNSign, switchPostDSNSignPath
 	case dsnPropagatePath:
 		return observationPropagate, dsnPropagatePath
 	case dsnPropagateCommitPath:
@@ -597,7 +609,7 @@ func (h *HTTPBoundary) serveBoundaryRequest(
 		h.serveMetrics(committed, request, facts, traceContextPresent)
 	case batchCapabilitiesPath:
 		h.serveBatchCapabilities(committed, request, facts)
-	case processPath, signPath, revisePath, batchRevisePath, dsnSignPath, dsnPropagatePath, dsnPropagateCommitPath:
+	case processPath, signPath, revisePath, batchRevisePath, dsnSignPath, switchPostDSNSignPath, dsnPropagatePath, dsnPropagateCommitPath:
 		h.serveProcess(
 			committed,
 			request,
@@ -668,6 +680,7 @@ func (h *HTTPBoundary) serveMetrics(
 		hasHeader(request.Header, "Content-Encoding") ||
 		hasHeader(request.Header, localCapabilityHeader) ||
 		hasHeader(request.Header, dsnSignCapabilityHeader) ||
+		hasHeader(request.Header, switchPostDSNSignCapabilityHeader) ||
 		hasHeader(request.Header, dsnPropagateCapabilityHeader) ||
 		hasHeader(request.Header, batchReviseCapabilityHeader) ||
 		hasHeader(request.Header, "If-Match") ||
@@ -1065,6 +1078,8 @@ func authenticateOperationCapability(
 			return authenticateCapability(request, batchReviseCapabilityHeader, matcher)
 		case dsnSignPath:
 			return authenticateCapability(request, dsnSignCapabilityHeader, matcher)
+		case switchPostDSNSignPath:
+			return authenticateCapability(request, switchPostDSNSignCapabilityHeader, matcher)
 		case dsnPropagatePath, dsnPropagateCommitPath:
 			return authenticateCapability(request, dsnPropagateCapabilityHeader, matcher)
 		}
@@ -1085,6 +1100,8 @@ func (h *HTTPBoundary) matcherForPath(path string) capabilityMatcher {
 		return h.batchReviseMatcher
 	case dsnSignPath:
 		return h.dsnSignMatcher
+	case switchPostDSNSignPath:
+		return h.switchPostDSNSignMatcher
 	case dsnPropagatePath, dsnPropagateCommitPath:
 		return h.propagateMatcher
 	default:
@@ -1167,6 +1184,8 @@ func (h *HTTPBoundary) processReservedRequest(
 		h.generated.ReviseBatch(writer, request)
 	case dsnSignPath:
 		h.generated.SignDeliveryStatus(writer, request)
+	case switchPostDSNSignPath:
+		h.generated.SignSwitchPostDeliveryStatus(writer, request)
 	case dsnPropagatePath:
 		h.generated.PropagateDeliveryStatus(writer, request)
 	case dsnPropagateCommitPath:

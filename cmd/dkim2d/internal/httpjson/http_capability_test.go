@@ -182,3 +182,18 @@ func TestAuthenticateOperationCapabilityIsolatesPropagationInBothDirections(t *t
 		})
 	}
 }
+
+// TestSwitchPostMixedCredentials refuses ambiguous provenance in both directions.
+func TestSwitchPostMixedCredentials(t *testing.T) {
+	key := bytes.Repeat([]byte{0x55}, 32)
+	for _, path := range []string{dsnSignPath, switchPostDSNSignPath} {
+		request := httptest.NewRequest(http.MethodPost, path, nil)
+		for _, header := range []string{dsnSignCapabilityHeader, switchPostDSNSignCapabilityHeader} {
+			request.Header.Set(header, base64.RawURLEncoding.EncodeToString(key))
+		}
+		matcher := &testCapabilityMatcher{value: key}
+		if _, ok := authenticateOperationCapability(request, matcher); ok || matcher.calls != 0 || len(request.Header) != 0 {
+			t.Fatal("ambiguous credentials were accepted or retained")
+		}
+	}
+}

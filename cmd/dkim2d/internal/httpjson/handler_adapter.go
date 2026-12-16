@@ -329,10 +329,33 @@ func (a *strictAdapter) SignDeliveryStatus(
 	ctx context.Context,
 	request generated.SignDeliveryStatusRequestObject,
 ) (generated.SignDeliveryStatusResponseObject, error) {
-	if a == nil || a.operations == nil || request.Body == nil {
+	return a.signDSN(ctx, request.Body, app.NewPostfixDeliveryStatusRequest)
+}
+
+// SignSwitchPostDeliveryStatus binds the local generator to strict RFC 3464 evidence.
+func (a *strictAdapter) SignSwitchPostDeliveryStatus(ctx context.Context, request generated.SignSwitchPostDeliveryStatusRequestObject) (generated.SignSwitchPostDeliveryStatusResponseObject, error) {
+	response, err := a.signDSN(ctx, request.Body, app.NewSwitchPostDeliveryStatusRequest)
+	if err != nil {
+		return nil, err
+	}
+	return switchPostResponse{response}, nil
+}
+
+type switchPostResponse struct {
+	generated.SignDeliveryStatusResponseObject
+}
+
+// VisitSignSwitchPostDeliveryStatusResponse preserves the identical 200 and 204 wire contracts.
+func (r switchPostResponse) VisitSignSwitchPostDeliveryStatusResponse(w http.ResponseWriter) error {
+	return r.VisitSignDeliveryStatusResponse(w)
+}
+
+// signDSN executes the shared evidence, profile and response pipeline.
+func (a *strictAdapter) signDSN(ctx context.Context, body *generated.DSNSignRequest, construct dsnConstructor) (generated.SignDeliveryStatusResponseObject, error) {
+	if a == nil || a.operations == nil || body == nil {
 		return nil, &strictAdapterError{class: strictFailureInternal}
 	}
-	domainRequest, err := MapDeliveryStatusRequest(*request.Body)
+	domainRequest, err := mapDSNRequest(*body, construct)
 	if err != nil {
 		return nil, classifyMappingFailure(err)
 	}

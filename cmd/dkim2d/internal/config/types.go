@@ -26,6 +26,7 @@ const (
 	pathServerReviseCapability            = "server.revise_capability_file"
 	pathServerBatchReviseCapability       = "server.batch_revise_capability_file"
 	pathServerDSNSignCapability           = "server.dsn_sign_capability_file"
+	pathServerSwitchPostDSNSignCapability = "server.switchpost_dsn_sign_capability_file"
 	pathServerDSNPropagateCapability      = "server.dsn_propagate_capability_file"
 	pathServerReadHeader                  = "server.read_header_timeout"
 	pathServerRead                        = "server.read_timeout"
@@ -314,6 +315,7 @@ func stableFieldSpecs() []fieldSpec {
 		{path: pathServerReviseCapability, env: "DKIM2D_SERVER_REVISE_CAPABILITY_FILE", kind: valueString},
 		{path: pathServerBatchReviseCapability, env: "DKIM2D_SERVER_BATCH_REVISE_CAPABILITY_FILE", kind: valueString},
 		{path: pathServerDSNSignCapability, env: "DKIM2D_SERVER_DSN_SIGN_CAPABILITY_FILE", kind: valueString},
+		{path: pathServerSwitchPostDSNSignCapability, env: "DKIM2D_SERVER_SWITCHPOST_DSN_SIGN_CAPABILITY_FILE", kind: valueString},
 		{path: pathServerDSNPropagateCapability, env: "DKIM2D_SERVER_DSN_PROPAGATE_CAPABILITY_FILE", kind: valueString},
 		{path: pathServerReadHeader, env: "DKIM2D_SERVER_READ_HEADER_TIMEOUT", kind: valueDuration, defaultVal: defaultReadHeader, hasDefault: true},
 		{path: pathServerRead, env: "DKIM2D_SERVER_READ_TIMEOUT", kind: valueDuration, defaultVal: defaultReadTimeout, hasDefault: true},

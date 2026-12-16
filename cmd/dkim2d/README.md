@@ -399,6 +399,50 @@ as a classic RFC 3464 notification, without profile resolution or key access.
 See [Flat-file signing, revision, and delivery status](#flat-file-signing-revision-and-delivery-status)
 for the rationale and limits.
 
+### SwitchPost local DSN generator
+
+Only the local process that constructs a new failure report from a trusted
+queue delivery event may call `POST /v1/dsn/switchpost/sign`. Use a loopback
+HTTP/1.1 listener. Never expose the credential to SMTP ingress, a relay,
+a diagnostic client or a general signing worker. A null sender, message
+header, free-form origin claim or received report cannot establish provenance.
+The generator attests origin by using its dedicated capability. The daemon
+cannot distinguish misuse by a credential holder. SwitchPost needs no private
+DKIM2 key.
+
+Omit `server.switchpost_dsn_sign_capability_file` to keep the route disabled
+(403). To enable it, configure the signing datasource and a tenant's
+`delivery_status` profile, then point the setting (environment override
+`DKIM2D_SERVER_SWITCHPOST_DSN_SIGN_CAPABILITY_FILE`) at a distinct protected
+file in the active generation containing exactly 32 random bytes, no newline.
+Send only `X-DKIM2-SwitchPost-DSN-Sign-Capability` with their canonical
+unpadded base64url encoding (43 characters) and `Content-Type: application/json`.
+The Postfix capability and its special field ordering are never accepted here.
+
+Example request template (replace the placeholder with standard padded Base64).
+
+```json
+{
+  "api_version": "v1",
+  "draft": "draft-ietf-dkim-dkim2-spec-09",
+  "message": {"raw_rfc5322_base64": "<final report bytes>"},
+  "outer_smtp": {"mail_from": "<>", "rcpt_to": ["<sender@example.test>"]},
+  "context": {"tenant": "tenant-a"}
+}
+```
+
+Supply the exact final CRLF RFC 5322 multipart/report before dot-stuffing,
+with strict RFC 3464 field order and the unmodified signed original in
+message/rfc822. The single actual outer recipient must equal the authenticated
+highest embedded signature's `mf=`. Select the tenant from trusted queue
+state. Supply no signing domain, fidelity or original envelope. Both signing
+routes enforce the Section 16.2 profile and From checks above. On HTTP 200
+apply the returned actions in order only for a successful pass/accept result.
+Honor reject or tempfail even on HTTP 200. HTTP 204 means unchanged and
+unsigned with `X-DKIM2-Unsigned-Reason`, including the explicitly enabled
+unsigned-original compatibility case. Never retry through a different route
+or treat transport, authentication or validation failures as authorization.
+
 ### Complete-fanout revision
 
 `server.batch_revise_capability_file` explicitly enables
@@ -618,7 +662,7 @@ For example, an RSA signing operation produces:
 
 ```text
 X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-09;
-    repo=github.com/croessner/dkim2; date=2026-11-20; sw=dkim2d;
+    repo=github.com/croessner/dkim2; date=2026-12-16; sw=dkim2d;
     action=sign d=example.test a=rsa-sha256;
 ```
 
@@ -667,7 +711,7 @@ invalid with `signing.backend: disabled`. The environment override is
   `DKIM2-Signature` or `Message-Instance` field, or whose top-level
   `Content-Type` is `multipart/report` with `report-type=delivery-status`
   (or is repeated or unparsable), is refused as an invalid contract:
-  delivery-status notifications are signed only on `POST /v1/dsn/sign`. The
+  delivery-status notifications are signed only on the dedicated Postfix and SwitchPost routes. The
   declaration is refused with a non-null reverse path, and `/v1/revise` and batch revision never admit a
   null reverse path.
 
@@ -679,8 +723,7 @@ DKIM2. A null sender is trivial to forge, so the trust decision belongs to
 the MTA listener: enable `header_from` only on a daemon whose originator
 callers sit exclusively on trusted egress routes (authenticated submission,
 own relay hubs, internal application sockets), never for an adapter attached
-to an inbound or MX-facing listener. Bounces keep their dedicated
-`POST /v1/dsn/sign` route.
+to an inbound or MX-facing listener. Bounces keep their separate generator-specific routes.
 
 Received `donotmodify` or `donotexplode` spellings are inert unknown flags
 under Draft-09: they never restrict revision, fanout, or external release.
@@ -764,7 +807,7 @@ shapes are valid, and a datasource that nothing consumes is refused with
 | --- | --- | --- | --- | --- |
 | Verification with locality | none | required | read-only, for locality | none; `/v1/sign`, `/v1/revise`, `/v1/dsn/sign`, `/v1/dsn/propagate` answer `403` |
 | Propagation only | `dsn_propagate_capability_file` | optional | read plus `delivery_status` signing | `/v1/dsn/propagate`, `/v1/dsn/propagate/commit` |
-| Full signing | any of `sign`, `revise`, `dsn_sign`, `dsn_propagate` | optional | read plus signing | the configured routes only |
+| Full signing | any of `sign`, `revise`, `dsn_sign`, `switchpost_dsn_sign`, `dsn_propagate` | optional | read plus signing | the configured routes only |
 
 The verification shape is the correct one for an internet-facing inbound
 daemon that must classify a received delivery-status notification as local or
@@ -1020,6 +1063,7 @@ Exactly these paths are routable:
 | `POST` | `/v1/sign` | Originator signing and ordered append-only actions |
 | `POST` | `/v1/revise` | Ordinary-transit verification, revision, and ordered actions |
 | `POST` | `/v1/dsn/sign` | Postfix-exclusive authenticated delivery-status signing |
+| `POST` | `/v1/dsn/switchpost/sign` | Local SwitchPost generator only |
 | `POST` | `/v1/dsn/propagate` | Received delivery-status evaluation, rebuild, and propagation signing |
 | `POST` | `/v1/dsn/propagate/commit` | Commit of one reserved propagation coordinate |
 

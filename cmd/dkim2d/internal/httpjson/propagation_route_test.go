@@ -18,6 +18,7 @@ import (
 	"github.com/croessner/dkim2/cmd/dkim2d/internal/app"
 	"github.com/croessner/dkim2/cmd/dkim2d/internal/config"
 	"github.com/croessner/dkim2/cmd/dkim2d/internal/propagationtest"
+	"github.com/croessner/dkim2/cmd/dkim2d/internal/signingstore"
 )
 
 const (
@@ -81,6 +82,12 @@ type propagateRouteHarness struct {
 
 // startPropagateRouteHarness composes and serves the boundary on loopback.
 func startPropagateRouteHarness(t *testing.T) *propagateRouteHarness {
+	t.Helper()
+	return startRouteHarness(t, nil)
+}
+
+// startRouteHarness optionally enables the local SwitchPost generator.
+func startRouteHarness(t *testing.T, switchPostSecret []byte) *propagateRouteHarness {
 	t.Helper()
 	corpus := propagationtest.Load(t)
 	provider := corpus.Provider(t)
@@ -168,6 +175,26 @@ func startPropagateRouteHarness(t *testing.T) *propagateRouteHarness {
 	signSecret := bytes.Repeat([]byte{0x33}, 32)
 	reviseSecret := bytes.Repeat([]byte{0x44}, 32)
 	dsnSignSecret := bytes.Repeat([]byte{0x55}, 32)
+	var operations app.OperationService = &dkim2ctlOperationService{}
+	if switchPostSecret != nil {
+		destination := propagationtest.NewSigningKey(t, "destination.example")
+		provider.Publish(destination)
+		authority.AddProfile(propagateRouteTenant, destination)
+		operations, err = app.NewAuthoritySigningService(provider, propagateRouteAuthority{authority}, config.SigningPoliciesConfig{})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	dependencies := []any{
+		service, operations,
+		propagateMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(propagateSecret)}},
+		signMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(signSecret)}},
+		reviseMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(reviseSecret)}},
+		dsnSignMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(dsnSignSecret)}},
+	}
+	if switchPostSecret != nil {
+		dependencies = append(dependencies, switchPostDSNSignMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(switchPostSecret)}})
+	}
 	handler, err := NewHTTPBoundary(
 		BoundaryConfig{
 			Authority:       raw.Addr().String(),
@@ -181,12 +208,7 @@ func startPropagateRouteHarness(t *testing.T) *propagateRouteHarness {
 		processor,
 		&boundaryFatalNotifier{},
 		validator,
-		service,
-		&dkim2ctlOperationService{},
-		propagateMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(propagateSecret)}},
-		signMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(signSecret)}},
-		reviseMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(reviseSecret)}},
-		dsnSignMatcherDependency{capabilityMatcher: &boundaryCapabilityMatcher{value: bytes.Clone(dsnSignSecret)}},
+		dependencies...,
 	)
 	if err != nil {
 		_ = tracked.Close()
@@ -645,7 +667,7 @@ func TestPropagateRouteRejectsNotApplicableNotification(t *testing.T) {
 		testKeyContext: map[string]any{testKeyTenant: propagateRouteTenant, "reporting_mta": propagationtest.ReportingMTA},
 	})
 	status, body := harness.post(t, dsnPropagatePath, dsnPropagateCapabilityHeader, harness.propagateSecret, document)
-	if status != http.StatusOK || body["result"] != "fail" || body["disposition"] != "reject" {
+	if status != http.StatusOK || body["result"] != "fail" || body["disposition"] != testDispositionReject {
 		t.Fatalf("status=%d result=%v disposition=%v body=%v, want 200 fail/reject", status, body["result"], body["disposition"], body)
 	}
 	if _, present := body["delivery_status"]; present {
@@ -878,5 +900,100 @@ func TestDeliveryStatusProjectionMappingIsTotal(t *testing.T) {
 		dkim2.ReceivedDSNLocalHopLocal, dkim2.ReceivedDSNOuterAlignmentAligned,
 		dkim2.ReceivedDSNRecipientLinkageLinked, dkim2.ReceivedDSNPropagationEligible); err == nil {
 		t.Fatal("a member outside the closed vocabulary was sealed into a projection")
+	}
+}
+
+// TestSwitchPostRouteIsolation crosses the HTTP preflight, generated validator
+// and mapper. Malformed reports must reach a closed rejection without signing.
+func TestSwitchPostRouteIsolation(t *testing.T) {
+	secret := bytes.Repeat([]byte{0x66}, 32)
+	const body = `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09","message":{"raw_rfc5322_base64":"eA=="},"outer_smtp":{"mail_from":"<>","rcpt_to":["<sender@example.test>"]},"context":{"tenant":"tenant-a"}}`
+	disabled := startPropagateRouteHarness(t)
+	if status, _ := disabled.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, secret, body); status != http.StatusForbidden {
+		t.Fatalf("disabled status %d", status)
+	}
+	h := startRouteHarness(t, secret)
+	for _, key := range [][]byte{nil, h.dsnSignSecret, h.signSecret, h.reviseSecret, h.processSecret, h.propagateSecret} {
+		if status, _ := h.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, key, body); status != http.StatusForbidden {
+			t.Fatalf("wrong grant status %d", status)
+		}
+	}
+	for path, header := range map[string]string{dsnSignPath: dsnSignCapabilityHeader, signPath: localCapabilityHeader, revisePath: localCapabilityHeader, processPath: localCapabilityHeader, dsnPropagatePath: dsnPropagateCapabilityHeader} {
+		if status, _ := h.post(t, path, header, secret, body); status != http.StatusForbidden {
+			t.Fatalf("wrong route %s status %d", path, status)
+		}
+	}
+	for _, bad := range []string{strings.Replace(body, "<>", "<sender@example.test>", 1), strings.Replace(body, `"tenant"`, `"origin":"switchpost","tenant"`, 1)} {
+		if status, _ := h.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, secret, bad); status != http.StatusBadRequest {
+			t.Fatalf("bad input status %d", status)
+		}
+	}
+	if status, result := h.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, secret, body); status != http.StatusOK || result["disposition"] != testDispositionReject {
+		t.Fatalf("authorized status %d disposition %v", status, result["disposition"])
+	}
+}
+
+// fixtureOriginator issues a fresh original under a separate synthetic authority.
+type fixtureOriginator struct{ *propagationtest.Authority }
+
+// Acquire binds this test-only originator to its own profile.
+func (a fixtureOriginator) Acquire(ctx context.Context) (app.SigningLease, error) {
+	return a, a.Open(ctx)
+}
+
+// ResolvePolicy reuses the test kit's single profile only for fixture creation.
+func (a fixtureOriginator) ResolvePolicy(ctx context.Context, tenant, domain string, use signingstore.PolicyUse, at time.Time) (dkim2.SigningProfile, error) {
+	if use != signingstore.PolicyOriginator {
+		return dkim2.SigningProfile{}, &app.DomainError{}
+	}
+	return a.Authority.ResolvePolicy(ctx, tenant, domain, signingstore.PolicyDeliveryStatus, at)
+}
+
+// TestSwitchPostSigningHTTP builds a new local report around a freshly signed
+// Draft-09 original and checks the real signing service over loopback.
+func TestSwitchPostSigningHTTP(t *testing.T) {
+	secret := bytes.Repeat([]byte{0x66}, 32)
+	h := startRouteHarness(t, secret)
+	key := propagationtest.NewSigningKey(t, "sender.example")
+	h.provider.Publish(key)
+	origin, err := app.NewAuthoritySigningService(h.provider, fixtureOriginator{propagationtest.NewAuthority().AddProfile(propagateRouteTenant, key)}, config.SigningPoliciesConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte("From: sender@sender.example\r\nTo: dest@destination.example\r\n\r\noriginal body\r\n")
+	request, err := app.NewOperationRequest(app.OperationSign, raw, []byte("<sender@sender.example>"), [][]byte{[]byte("<dest@destination.example>")}, propagateRouteTenant, key.Domain, app.FidelityRawRFC5322)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assessment, err := origin.Sign(t.Context(), request)
+	original, ok := assessment.Result()
+	if err != nil || !ok || len(original.Fields()) == 0 {
+		t.Fatal("fixture signing failed")
+	}
+	report := []byte("From: postmaster@destination.example\r\nMIME-Version: 1.0\r\n" +
+		"Content-Type: multipart/report; report-type=delivery-status; boundary=dsn-boundary\r\n\r\n" +
+		"--dsn-boundary\r\nContent-Type: text/plain\r\n\r\nDelivery failed\r\n" +
+		"--dsn-boundary\r\nContent-Type: message/delivery-status\r\n\r\nReporting-MTA: dns; destination.example\r\n\r\n" +
+		"Final-Recipient: rfc822; dest@destination.example\r\nAction: failed\r\nStatus: 5.1.1\r\n\r\n" +
+		"--dsn-boundary\r\nContent-Type: message/rfc822\r\n\r\n")
+	for _, field := range original.Fields() {
+		report = append(report, field.Bytes()...)
+	}
+	report = append(report, raw...)
+	report = append(report, "\r\n--dsn-boundary--\r\n"...)
+	body := `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09","message":{"raw_rfc5322_base64":"` + base64.StdEncoding.EncodeToString(report) + `"},"outer_smtp":{"mail_from":"<>","rcpt_to":["<sender@sender.example>"]},"context":{"tenant":"tenant-a"}}`
+	tampered := bytes.Replace(report, []byte("original body"), []byte("changed body"), 1)
+	for _, invalid := range []string{
+		strings.Replace(body, "<sender@sender.example>", "<other@sender.example>", 1),
+		strings.Replace(body, base64.StdEncoding.EncodeToString(report), base64.StdEncoding.EncodeToString(tampered), 1),
+	} {
+		code, rejection := h.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, secret, invalid)
+		if code != http.StatusOK || rejection["disposition"] != testDispositionReject || h.authority.ProfileResolves.Load() != 0 || h.authority.Signs.Load() != 0 {
+			t.Fatal("invalid evidence reached signing policy")
+		}
+	}
+	status, result := h.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, secret, body)
+	if status != http.StatusOK || result["result"] != "pass" || h.authority.Signs.Load() != 1 {
+		t.Fatalf("lookups %d profiles %d status %d result %v disposition %v signs %d", h.provider.Lookups(), h.authority.ProfileResolves.Load(), status, result["result"], result["disposition"], h.authority.Signs.Load())
 	}
 }

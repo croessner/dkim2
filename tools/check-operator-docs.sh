@@ -346,7 +346,7 @@ for required in \
   'known-limitations.md'; do
   grep -Fq -e "$required" "$walkthrough"
 done
-for route in /v1/process /v1/sign /v1/revise /v1/revise/batch /v1/revise/batch/capabilities /v1/dsn/sign \
+for route in /v1/process /v1/sign /v1/revise /v1/revise/batch /v1/revise/batch/capabilities /v1/dsn/sign /v1/dsn/switchpost/sign \
   /v1/dsn/propagate /v1/dsn/propagate/commit; do
   grep -Fq "\`$route\`" "$walkthrough"
 done
@@ -535,13 +535,13 @@ for required in FuzzReceivedDSN FuzzRebuild; do
   grep -Fq "$required" docs/security-testing.md
 done
 
-test "$(sed -n 's|^  \(/[^:]*\):$|\1|p' "$openapi" | wc -l | tr -d ' ')" -eq 11
-for route in /metrics /healthz /readyz /v1/process /v1/sign /v1/revise /v1/revise/batch /v1/revise/batch/capabilities /v1/dsn/sign \
+test "$(sed -n 's|^  \(/[^:]*\):$|\1|p' "$openapi" | wc -l | tr -d ' ')" -eq 12
+for route in /metrics /healthz /readyz /v1/process /v1/sign /v1/revise /v1/revise/batch /v1/revise/batch/capabilities /v1/dsn/sign /v1/dsn/switchpost/sign \
   /v1/dsn/propagate /v1/dsn/propagate/commit; do
   grep -Fq "  $route:" "$openapi"
   grep -Fq "\`$route\`" "$daemon"
 done
-for operation in processMessage signMessage reviseMessage reviseBatch getBatchRevisionCapabilities signDeliveryStatus \
+for operation in processMessage signMessage reviseMessage reviseBatch getBatchRevisionCapabilities signDeliveryStatus signSwitchPostDeliveryStatus \
   propagateDeliveryStatus commitDeliveryStatusPropagation; do
   grep -Fq "operationId: $operation" "$openapi"
 done
@@ -550,6 +550,7 @@ for capability in \
   sign_capability_file \
   revise_capability_file \
   batch_revise_capability_file \
+  switchpost_dsn_sign_capability_file \
   dsn_sign_capability_file \
   dsn_propagate_capability_file; do
   grep -Fq "$capability" "$daemon"

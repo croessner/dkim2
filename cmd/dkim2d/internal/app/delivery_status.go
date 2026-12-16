@@ -14,6 +14,7 @@ import (
 // DeliveryStatusRequest carries exact outer DSN evidence into the daemon's
 // dedicated signing operation.
 type DeliveryStatusRequest struct {
+	postfix         bool
 	raw             []byte
 	outerReverse    []byte
 	outerRecipients [][]byte
@@ -36,12 +37,23 @@ func (deliveryStatusEvidencePrivateKeySigner) SignDigest(
 // NewPostfixDeliveryStatusRequest snapshots one Postfix-exclusive DSN request
 // after the HTTP boundary authenticated the dedicated route capability.
 func NewPostfixDeliveryStatusRequest(raw, outerReverse []byte, outerRecipients [][]byte, tenant string) (DeliveryStatusRequest, error) {
+	return newDeliveryStatusRequest(raw, outerReverse, outerRecipients, tenant, true)
+}
+
+// NewSwitchPostDeliveryStatusRequest snapshots exact bytes from the authenticated
+// local generator. Only the Postfix adapter may opt into relaxed field order.
+func NewSwitchPostDeliveryStatusRequest(raw, outerReverse []byte, outerRecipients [][]byte, tenant string) (DeliveryStatusRequest, error) {
+	return newDeliveryStatusRequest(raw, outerReverse, outerRecipients, tenant, false)
+}
+
+// newDeliveryStatusRequest validates the shared envelope and freezes the authenticated wire profile.
+func newDeliveryStatusRequest(raw, outerReverse []byte, outerRecipients [][]byte, tenant string, postfix bool) (DeliveryStatusRequest, error) {
 	if len(raw) == 0 || !bytes.Equal(outerReverse, []byte("<>")) || len(outerRecipients) != 1 ||
 		tenant == "" {
 		return DeliveryStatusRequest{}, &DomainError{}
 	}
 	return DeliveryStatusRequest{
-		raw: bytes.Clone(raw), outerReverse: bytes.Clone(outerReverse),
+		postfix: postfix, raw: bytes.Clone(raw), outerReverse: bytes.Clone(outerReverse),
 		outerRecipients: cloneOperationRecipients(outerRecipients), tenant: tenant,
 	}, nil
 }
@@ -100,7 +112,11 @@ func (s *SigningService) SignDeliveryStatus(ctx context.Context, request Deliver
 		s.observeDSNEvidence(dkim2.DSNEvidenceStagePreflight, telemetryResultInternal)
 		return SigningAssessment{}, &DomainError{}
 	}
-	evidenceRequest := dkim2.NewPostfixDSNSigningEvidenceRequest(
+	newEvidence := dkim2.NewDSNSigningEvidenceRequest
+	if request.postfix {
+		newEvidence = dkim2.NewPostfixDSNSigningEvidenceRequest
+	}
+	evidenceRequest := newEvidence(
 		request.RawMessage(), request.OuterReversePath(), request.OuterRecipients(),
 	).WithPreferredIdentity(s.policies.reportingIdentity)
 	evidence, err := evidenceSigner.EvaluateDSNForSigning(ctx, evidenceRequest)

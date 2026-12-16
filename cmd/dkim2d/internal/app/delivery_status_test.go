@@ -549,6 +549,20 @@ func TestSigningServiceSignsPostfixOrderedDeliveryStatus(t *testing.T) {
 	if bytes.Equal(postfixRaw, request.RawMessage()) {
 		t.Fatal("fixture did not acquire the Postfix delivery-status field order")
 	}
+	for _, raw := range [][]byte{request.RawMessage(), postfixRaw} {
+		strict, err := NewSwitchPostDeliveryStatusRequest(raw, request.OuterReversePath(), request.OuterRecipients(), request.Tenant())
+		if err != nil {
+			t.Fatal(err)
+		}
+		outcome, err := signDeliveryStatusResult(t.Context(), t, service, strict)
+		if bytes.Equal(raw, postfixRaw) {
+			if err != nil || outcome.Disposition() != OperationReject || len(outcome.Fields()) != 0 {
+				t.Fatal("SwitchPost accepted Postfix field order")
+			}
+		} else {
+			assertSigningServicePass(t, outcome, err, signingServiceDSNSelector)
+		}
+	}
 	postfixRequest, err := NewPostfixDeliveryStatusRequest(
 		postfixRaw,
 		request.OuterReversePath(),

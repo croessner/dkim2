@@ -54,23 +54,24 @@ type HTTPRuntime interface {
 
 // HTTPAssemblyInput carries only opaque app-owned dependencies into the transport adapter.
 type HTTPAssemblyInput struct {
-	snapshot               config.Snapshot
-	capability             config.ProcessCapability
-	signCapability         config.SignCapability
-	reviseCapability       config.ReviseCapability
-	batchReviseCapability  config.BatchReviseCapability
-	dsnSignCapability      config.DSNSignCapability
-	dsnPropagateCapability config.DSNPropagateCapability
-	processor              *InboundProcessor
-	operation              OperationService
-	propagation            PropagationService
-	readiness              *Readiness
-	fatal                  FatalNotifier
-	serveReturn            ServeReturnObserver
-	activation             ActivationAuthority
-	baseContext            context.Context
-	telemetry              *observability.Runtime
-	serverTLS              *tls.Config
+	snapshot                    config.Snapshot
+	capability                  config.ProcessCapability
+	signCapability              config.SignCapability
+	reviseCapability            config.ReviseCapability
+	batchReviseCapability       config.BatchReviseCapability
+	dsnSignCapability           config.DSNSignCapability
+	switchPostDSNSignCapability config.SwitchPostDSNSignCapability
+	dsnPropagateCapability      config.DSNPropagateCapability
+	processor                   *InboundProcessor
+	operation                   OperationService
+	propagation                 PropagationService
+	readiness                   *Readiness
+	fatal                       FatalNotifier
+	serveReturn                 ServeReturnObserver
+	activation                  ActivationAuthority
+	baseContext                 context.Context
+	telemetry                   *observability.Runtime
+	serverTLS                   *tls.Config
 }
 
 // newHTTPAssemblyInput validates one pure transport-construction input.
@@ -157,6 +158,11 @@ func (i HTTPAssemblyInput) withBatchRevision(capability config.BatchReviseCapabi
 // DSNSignCapability returns the opaque prepared delivery-status capability handle.
 func (i HTTPAssemblyInput) DSNSignCapability() config.DSNSignCapability {
 	return i.dsnSignCapability
+}
+
+// SwitchPostDSNSignCapability returns the opaque prepared delivery-status capability handle.
+func (i HTTPAssemblyInput) SwitchPostDSNSignCapability() config.SwitchPostDSNSignCapability {
+	return i.switchPostDSNSignCapability
 }
 
 // DSNPropagateCapability returns the opaque prepared propagation capability handle.

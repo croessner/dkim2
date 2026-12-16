@@ -21,6 +21,7 @@ const (
 	testMethodPost                 = "POST"
 	testMetricsPath                = "/metrics"
 	testDSNSignPath                = "/v1/dsn/sign"
+	testSwitchPostDSNSignPath      = "/v1/dsn/switchpost/sign"
 	testPropagatePath              = "/v1/dsn/propagate"
 	testPropagateCommitPath        = "/v1/dsn/propagate/commit"
 	testProcessPath                = "/v1/process"
@@ -160,6 +161,13 @@ func TestEmbeddedOpenAPIContract(t *testing.T) {
 				success:   testSchemaOperationResponse,
 			},
 		},
+		testSwitchPostDSNSignPath: {
+			testMethodPost: {
+				id:        "signSwitchPostDeliveryStatus",
+				responses: []string{"200", "204", "400", "403", "408", "413", "415", "417", "500", "503"},
+				success:   testSchemaOperationResponse,
+			},
+		},
 		testBatchRevisePath: {
 			testMethodPost: {
 				id:        "reviseBatch",
@@ -248,6 +256,8 @@ func assertOperationSecurity(t *testing.T, path string, operation *openapi3.Oper
 		schemeName = "batchReviseCapability"
 	case testDSNSignPath:
 		schemeName = "dsnSignCapability"
+	case testSwitchPostDSNSignPath:
+		schemeName = "switchPostDSNSignCapability"
 	case testPropagatePath, testPropagateCommitPath:
 		schemeName = "dsnPropagateCapability"
 	}
@@ -260,7 +270,7 @@ func assertOperationSecurity(t *testing.T, path string, operation *openapi3.Oper
 // protectedContractPath reports whether one path carries a capability scheme.
 func protectedContractPath(path string) bool {
 	switch path {
-	case testProcessPath, testSignPath, testRevisePath, testDSNSignPath,
+	case testProcessPath, testSignPath, testRevisePath, testDSNSignPath, testSwitchPostDSNSignPath,
 		testPropagatePath, testPropagateCommitPath, testBatchRevisePath, testBatchCapabilitiesPath:
 		return true
 	default:
@@ -362,7 +372,7 @@ func requiredResponseHeaders(path string, status string) []string {
 	if status == "304" {
 		return append(headers, "ETag")
 	}
-	if status == "204" && path == testDSNSignPath {
+	if status == "204" && (path == testDSNSignPath || path == testSwitchPostDSNSignPath) {
 		return append(headers, testHeaderUnsignedReason)
 	}
 	if status == "204" && path == testSignPath {
@@ -513,35 +523,21 @@ func assertDeliveryStatusRequestBody(t *testing.T, document *openapi3.T) {
 func assertLocalCapability(t *testing.T, document *openapi3.T) {
 	t.Helper()
 
-	if document.Components == nil || len(document.Components.SecuritySchemes) != 4 {
+	expected := map[string]string{
+		"localCapability":             "X-DKIM2-Capability",
+		"dsnSignCapability":           "X-DKIM2-DSN-Sign-Capability",
+		"switchPostDSNSignCapability": "X-DKIM2-SwitchPost-DSN-Sign-Capability",
+		"dsnPropagateCapability":      "X-DKIM2-DSN-Propagate-Capability",
+		"batchReviseCapability":       "X-DKIM2-Batch-Revise-Capability",
+	}
+	if document.Components == nil || len(document.Components.SecuritySchemes) != len(expected) {
 		t.Fatal("unexpected security-scheme inventory")
 	}
-	reference := document.Components.SecuritySchemes["localCapability"]
-	if reference == nil || reference.Value == nil {
-		t.Fatal("missing localCapability scheme")
-	}
-	scheme := reference.Value
-	if scheme.Type != testSchemeAPIKey || scheme.In != testSchemeInHeader ||
-		scheme.Name != "X-DKIM2-Capability" || scheme.Scheme != "" {
-		t.Fatal("localCapability is not the approved local API-key scheme")
-	}
-	dsnReference := document.Components.SecuritySchemes["dsnSignCapability"]
-	if dsnReference == nil || dsnReference.Value == nil || dsnReference.Value.Type != testSchemeAPIKey ||
-		dsnReference.Value.In != testSchemeInHeader || dsnReference.Value.Name != "X-DKIM2-DSN-Sign-Capability" ||
-		dsnReference.Value.Scheme != "" {
-		t.Fatal("dsnSignCapability is not the approved dedicated API-key scheme")
-	}
-	propagateReference := document.Components.SecuritySchemes["dsnPropagateCapability"]
-	if propagateReference == nil || propagateReference.Value == nil ||
-		propagateReference.Value.Type != testSchemeAPIKey || propagateReference.Value.In != testSchemeInHeader ||
-		propagateReference.Value.Name != "X-DKIM2-DSN-Propagate-Capability" ||
-		propagateReference.Value.Scheme != "" {
-		t.Fatal("dsnPropagateCapability is not the approved dedicated API-key scheme")
-	}
-	batchReference := document.Components.SecuritySchemes["batchReviseCapability"]
-	if batchReference == nil || batchReference.Value == nil || batchReference.Value.Type != testSchemeAPIKey ||
-		batchReference.Value.In != testSchemeInHeader || batchReference.Value.Name != "X-DKIM2-Batch-Revise-Capability" || batchReference.Value.Scheme != "" {
-		t.Fatal("batchReviseCapability is not the approved dedicated API-key scheme")
+	for name, header := range expected {
+		ref := document.Components.SecuritySchemes[name]
+		if ref == nil || ref.Value == nil || ref.Value.Type != testSchemeAPIKey || ref.Value.In != testSchemeInHeader || ref.Value.Name != header || ref.Value.Scheme != "" {
+			t.Fatalf("%s is not the approved API-key scheme", name)
+		}
 	}
 }
 

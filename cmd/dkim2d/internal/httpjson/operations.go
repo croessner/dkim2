@@ -62,6 +62,13 @@ func MapReviseRequest(input generated.ReviseRequest) (app.OperationRequest, erro
 // MapDeliveryStatusRequest maps one generated DSN-sign request to the
 // dedicated daemon-owned evidence request.
 func MapDeliveryStatusRequest(input generated.DSNSignRequest) (app.DeliveryStatusRequest, error) {
+	return mapDSNRequest(input, app.NewPostfixDeliveryStatusRequest)
+}
+
+type dsnConstructor func([]byte, []byte, [][]byte, string) (app.DeliveryStatusRequest, error)
+
+// mapDSNRequest binds the same closed JSON schema to the authenticated route's constructor.
+func mapDSNRequest(input generated.DSNSignRequest, construct dsnConstructor) (app.DeliveryStatusRequest, error) {
 	if input.ApiVersion != generated.V1 || input.Draft != generated.DraftIetfDkimDkim2Spec09 ||
 		!validTenant(input.Context.Tenant) {
 		return app.DeliveryStatusRequest{}, newMappingError(MappingInvalidContract)
@@ -85,7 +92,7 @@ func MapDeliveryStatusRequest(input generated.DSNSignRequest) (app.DeliveryStatu
 	if err != nil {
 		return app.DeliveryStatusRequest{}, err
 	}
-	request, err := app.NewPostfixDeliveryStatusRequest(
+	request, err := construct(
 		raw, outerReverse, outerRecipients,
 		input.Context.Tenant,
 	)

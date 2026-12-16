@@ -649,6 +649,7 @@ Every enabled route capability must be distinct:
 | revise | `server.revise_capability_file` | `X-DKIM2-Capability` | `/v1/revise` | transit Milter or a two-envelope revise client |
 | batch revise | `server.batch_revise_capability_file` | `X-DKIM2-Batch-Revise-Capability` | `/v1/revise/batch`, `/v1/revise/batch/capabilities` | trusted MTA with exact original/current bytes and the complete actual fanout |
 | DSN sign | `server.dsn_sign_capability_file` | `X-DKIM2-DSN-Sign-Capability` | `/v1/dsn/sign` | `postfix_dsn` Milter only |
+| SwitchPost DSN sign | `server.switchpost_dsn_sign_capability_file` | `X-DKIM2-SwitchPost-DSN-Sign-Capability` | `/v1/dsn/switchpost/sign` | [Local generator only](../../cmd/dkim2d/README.md#switchpost-local-dsn-generator) |
 | DSN propagate | `server.dsn_propagate_capability_file` | `X-DKIM2-DSN-Propagate-Capability` | `/v1/dsn/propagate`, `/v1/dsn/propagate/commit` | `dkim2-dsn-propagator` only |
 
 A missing, malformed, duplicated, cross-route, or mismatching value receives

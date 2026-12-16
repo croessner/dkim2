@@ -73,6 +73,12 @@ func (f *ServerFactory) Assemble(input app.HTTPAssemblyInput) (app.HTTPAssembly,
 				dsnSignMatcherDependency{capabilityMatcher: input.DSNSignCapability()},
 			)
 		}
+		if server.SwitchPostDSNSignEnabled() {
+			dependencies = append(
+				dependencies,
+				switchPostDSNSignMatcherDependency{capabilityMatcher: input.SwitchPostDSNSignCapability()},
+			)
+		}
 		if server.BatchReviseEnabled() {
 			dependencies = append(dependencies, batchReviseMatcherDependency{capabilityMatcher: input.BatchReviseCapability()})
 		}
