@@ -89,8 +89,8 @@ jq -e '
       {
         name:"go-builder",
         uri:"docker-image://docker.io/library/golang",
-        reference:"golang:1.27.4-bookworm",
-        digest:"4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea",
+        reference:"golang:1.27.5-bookworm",
+        digest:"d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f",
         purpose:"build-only Go compilation"
       },
       {

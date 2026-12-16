@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-export GOTOOLCHAIN=go1.27.4
+export GOTOOLCHAIN=go1.27.5
 
 project=dkim2-postfix-qualification
 compose_file=contrib/qualification/postfix-milter/compose.yaml
@@ -119,8 +119,8 @@ ensure_image() {
 }
 
 ensure_image \
-  golang:1.27.4-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d \
-  sha256:35d05408c49f8e41e965288fb845b7e17f2e7a5d02338c90bbba22757e6470e5 \
+  golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c \
+  sha256:6902aa6f9c1ed2f90e85d0ce2d9e5d4f0e50de1d47dc7a3b4f1c2bcb2d5f0f03 \
   linux/amd64
 ensure_image \
   debian@sha256:4e401d95de7083948053197a9c3913343cd06b706bf15eb6a0c3ccd26f436a0e \
@@ -132,7 +132,7 @@ ensure_image \
   linux/amd64
 
 docker tag \
-  golang:1.27.4-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d \
+  golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c \
   dkim2-postfix-qualification-build:verified
 docker tag \
   debian@sha256:4e401d95de7083948053197a9c3913343cd06b706bf15eb6a0c3ccd26f436a0e \
@@ -289,7 +289,7 @@ run_once() {
     --arg manifest "$manifest" \
     --arg producer "$producer" \
     --arg postfix_image "chrroessner/postfix@sha256:736180b4fa352bb55bdca9e93e9201c7df7a419dad6622ed601d9dde028ae254" \
-    --arg golang_image "golang:1.27.4-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d" \
+    --arg golang_image "golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c" \
     --arg debian_image "debian@sha256:4e401d95de7083948053197a9c3913343cd06b706bf15eb6a0c3ccd26f436a0e" \
     --argjson fragments "$fragments" \
     --arg lane "$lane" \

@@ -1,5 +1,5 @@
 #!/bin/sh
-export GOTOOLCHAIN=go1.27.4
+export GOTOOLCHAIN=go1.27.5
 set -eu
 
 protected_test_tmp=

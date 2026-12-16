@@ -196,19 +196,19 @@
     {
       "id": "postfix-qualification-dockerfile",
       "path": "contrib/qualification/postfix-milter/Dockerfile",
-      "sha256": "1c8095a8836be7b6f40fc15b672d5e2d9584f4b960a070e2fd7b9120942458a3",
+      "sha256": "e1ce691234582af0a6632440245fd03bff86476aac4842061a597010b7e6434f",
       "module": "contrib/qualification/postfix-milter"
     },
     {
       "id": "postfix-qualification-policy-source",
       "path": "tools/postfix_qualification_policy_test.go",
-      "sha256": "d845a88fc4092bff8fe1a66505e1f50b3cb1fb75a0ee1c7b39a16c5ffe105557",
+      "sha256": "146f88c90151f768ccf06a2119f7328c8fcec67ee1882d87c48053e9188e5284",
       "module": "tools"
     },
     {
       "id": "postfix-qualification-runner",
       "path": "contrib/qualification/postfix-milter/run.sh",
-      "sha256": "560239a8591d8e22b8ae12e230f8988a7616533f2639e4c811dd204e055286c6",
+      "sha256": "963d7a8c22a558dd32331085674c4d702b3fc6e2a2d97e1f0f9acdf601c93729",
       "module": "contrib/qualification/postfix-milter"
     },
     {
@@ -262,7 +262,7 @@
     {
       "id": "redis-harness-script",
       "path": "scripts/test-redis.sh",
-      "sha256": "20e179c95dbb40769c2890faacfb719282c0c3fdf500d5516460f363b0e5ce67",
+      "sha256": "0ce1811d7848eb6c79da4a5aaf57e46701a0c65f95996b51a833b5b6ba5c26d6",
       "module": "scripts"
     },
     {
