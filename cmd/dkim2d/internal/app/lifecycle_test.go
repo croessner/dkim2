@@ -129,6 +129,7 @@ type lifecycleHealthProbeFake struct {
 	order                 *lifecycleOrder
 	started               chan struct{}
 	activation            chan struct{}
+	activationObserved    chan struct{}
 	activeOnce            sync.Once
 	running               atomic.Bool
 	ignoreCancel          bool
@@ -183,6 +184,9 @@ func (r *lifecycleHealthProbeFake) run(
 	close(r.started)
 	select {
 	case <-r.activation:
+		if r.activationObserved != nil {
+			close(r.activationObserved)
+		}
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -195,6 +199,9 @@ func (r *lifecycleHealthProbeFake) run(
 		return errors.New("private healthProbe marker")
 	}
 	<-ctx.Done()
+	if r.exitBlock != nil {
+		<-r.exitBlock
+	}
 	r.order.add("health-probe-exit")
 	return ctx.Err()
 }
@@ -284,10 +291,10 @@ func (r *lifecycleHTTPRuntimeFake) Serve() error {
 			r.serveReturn.NotifyServeReturn()
 		}
 	}()
+	r.order.add("serve")
 	if !r.skipStart {
 		r.startedOnce.Do(func() { close(r.started) })
 	}
-	r.order.add("serve")
 	if r.earlyReturn || r.skipStart {
 		return errors.New("private serve marker")
 	}
@@ -501,7 +508,9 @@ func TestLifecycleContractDurations(t *testing.T) {
 func TestLifecycleStartStopOrder(t *testing.T) {
 	order := &lifecycleOrder{}
 	replay := &lifecycleReplayFake{order: order, ready: true}
+	joinStarted := make(chan struct{})
 	healthProbe := &lifecycleHealthProbeFake{
+		activationObserved: make(chan struct{}), exitBlock: joinStarted,
 		order: order, started: make(chan struct{}), activation: make(chan struct{}),
 	}
 	runtime := &lifecycleHTTPRuntimeFake{
@@ -511,10 +520,21 @@ func TestLifecycleStartStopOrder(t *testing.T) {
 	factory := &lifecycleHTTPFactoryFake{
 		order: order, assembly: assembly, runtime: runtime,
 	}
+	// Hold the canceled probe until the join deadline is recorded. Cancellation
+	// and deadline creation otherwise race with the producer's exit trace.
+	deps := lifecycleTestDependencies(order, replay, healthProbe)
+	withTimeout := deps.withTimeout
+	deps.withTimeout = func(parent context.Context, duration time.Duration) (context.Context, context.CancelFunc) {
+		ctx, cancel := withTimeout(parent, duration)
+		if duration == LifecycleHealthProbeJoinTimeout {
+			close(joinStarted)
+		}
+		return ctx, cancel
+	}
 	lifecycle, err := newLifecycleWithDependencies(
 		&config.Prebootstrap{},
 		factory,
-		lifecycleTestDependencies(order, replay, healthProbe),
+		deps,
 	)
 	if err != nil {
 		t.Fatalf("construct lifecycle: %v", err)
@@ -522,7 +542,11 @@ func TestLifecycleStartStopOrder(t *testing.T) {
 	if err := lifecycle.Start(context.Background()); err != nil {
 		t.Fatalf("start lifecycle: %v", err)
 	}
-	<-healthProbe.started
+	select {
+	case <-healthProbe.activationObserved:
+	case <-time.After(5 * time.Second):
+		t.Fatal("probe did not observe activation")
+	}
 	if !lifecycle.Ready() {
 		t.Fatal("successful transfer did not publish readiness")
 	}
