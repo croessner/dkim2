@@ -43,12 +43,15 @@ const (
 	pathPolicyMode                        = "policy.mode"
 	pathProcessDefaultTenant              = "process.default_tenant"
 	pathDSNPropagationPendingLease        = "dsn_propagation.pending_lease"
+	pathDNSTCPOnly                        = "dns.tcp_only"
 	pathDNSLookupTimeout                  = "dns.lookup_timeout"
 	pathDNSMaxConcurrent                  = "dns.max_concurrent_lookups"
 	pathDNSCacheMaxEntries                = "dns.cache.max_entries"
 	pathDNSPositiveTTLCap                 = "dns.cache.positive_ttl_cap"
 	pathDNSNegativeTTLCap                 = "dns.cache.negative_ttl_cap"
 	pathDNSStableErrorTTLCap              = "dns.cache.stable_error_ttl_cap"
+	pathVerificationAlgorithms            = "verification.allowed_algorithms"
+	pathVerificationAllowNull             = "verification.allow_null_recipes"
 	pathVerificationAllowSubdomainFrom    = "verification.domain_policy.allow_subdomain_from"
 	pathReplayBackend                     = "replay.backend"
 	pathReplayHMACFile                    = "replay.hmac_key_file"
@@ -59,6 +62,7 @@ const (
 	pathReplayPruneBudget                 = "replay.limits.prune_budget"
 	pathReplayMaxInFlight                 = "replay.limits.max_in_flight"
 	pathReplayMaxAdmission                = "replay.limits.max_admission_waiters"
+	pathReplayBridge                      = "replay.draft06_bridge"
 	pathReplayCountDirect                 = "replay.count_direct_deliveries"
 	pathSigningBackend                    = "signing.backend"
 	pathSigningDatasource                 = "signing.datasource_file"
@@ -332,12 +336,15 @@ func stableFieldSpecs() []fieldSpec {
 		{path: pathPolicyMode, env: "DKIM2D_POLICY_MODE", flag: flagPolicyMode, kind: valueString, defaultVal: valuePolicyStrict, hasDefault: true},
 		{path: pathProcessDefaultTenant, env: "DKIM2D_PROCESS_DEFAULT_TENANT", kind: valueString},
 		{path: pathDSNPropagationPendingLease, env: "DKIM2D_DSN_PROPAGATION_PENDING_LEASE", kind: valueDuration, defaultVal: defaultPendingLease, hasDefault: true},
+		{path: pathDNSTCPOnly, env: "DKIM2D_DNS_TCP_ONLY", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
 		{path: pathDNSLookupTimeout, env: "DKIM2D_DNS_LOOKUP_TIMEOUT", kind: valueDuration, defaultVal: defaultReadHeader, hasDefault: true},
 		{path: pathDNSMaxConcurrent, env: "DKIM2D_DNS_MAX_CONCURRENT_LOOKUPS", kind: valueUint, defaultVal: "64", hasDefault: true},
 		{path: pathDNSCacheMaxEntries, env: "DKIM2D_DNS_CACHE_MAX_ENTRIES", kind: valueUint, defaultVal: "4096", hasDefault: true},
 		{path: pathDNSPositiveTTLCap, env: "DKIM2D_DNS_CACHE_POSITIVE_TTL_CAP", kind: valueDuration, defaultVal: "1h", hasDefault: true},
 		{path: pathDNSNegativeTTLCap, env: "DKIM2D_DNS_CACHE_NEGATIVE_TTL_CAP", kind: valueDuration, defaultVal: "5m", hasDefault: true},
 		{path: pathDNSStableErrorTTLCap, env: "DKIM2D_DNS_CACHE_STABLE_ERROR_TTL_CAP", kind: valueDuration, defaultVal: "1m", hasDefault: true},
+		{path: pathVerificationAlgorithms, env: "DKIM2D_VERIFICATION_ALLOWED_ALGORITHMS", kind: valueString, defaultVal: "rsa-sha256,ed25519-sha256,nistp384-sha384,mldsa44", hasDefault: true},
+		{path: pathVerificationAllowNull, env: "DKIM2D_VERIFICATION_ALLOW_NULL_RECIPES", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
 		{path: pathVerificationAllowSubdomainFrom, env: "DKIM2D_VERIFICATION_DOMAIN_POLICY_ALLOW_SUBDOMAIN_FROM", kind: valueBool, defaultVal: canonicalTrue, hasDefault: true},
 		{path: pathReplayBackend, env: "DKIM2D_REPLAY_BACKEND", flag: flagReplayBackend, kind: valueString, defaultVal: valueBackendRedis, hasDefault: true},
 		{path: pathReplayHMACFile, env: "DKIM2D_REPLAY_HMAC_KEY_FILE", kind: valueString},
@@ -348,6 +355,7 @@ func stableFieldSpecs() []fieldSpec {
 		{path: pathReplayPruneBudget, env: "DKIM2D_REPLAY_LIMITS_PRUNE_BUDGET", kind: valueUint, defaultVal: "4096", hasDefault: true},
 		{path: pathReplayMaxInFlight, env: "DKIM2D_REPLAY_LIMITS_MAX_IN_FLIGHT", kind: valueUint, defaultVal: "1024", hasDefault: true},
 		{path: pathReplayMaxAdmission, env: "DKIM2D_REPLAY_LIMITS_MAX_ADMISSION_WAITERS", kind: valueUint, defaultVal: "1024", hasDefault: true},
+		{path: pathReplayBridge, env: "DKIM2D_REPLAY_DRAFT06_BRIDGE", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
 		{path: pathReplayCountDirect, env: "DKIM2D_REPLAY_COUNT_DIRECT_DELIVERIES", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
 		{path: pathRedisMode, env: "DKIM2D_REPLAY_REDIS_MODE", kind: valueString, defaultVal: valueRedisStandalone, hasDefault: true},
 		{path: pathRedisStandaloneAddress, env: "DKIM2D_REPLAY_REDIS_STANDALONE_ADDRESS", kind: valueString},

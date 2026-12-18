@@ -264,7 +264,7 @@ func (h *Handler) Handle(
 			operationContext,
 			generated.ProcessMessageJSONRequestBody{
 				ApiVersion: generated.V1,
-				Draft:      generated.DraftIetfDkimDkim2Spec09,
+				Draft:      generated.DraftIetfDkimDkim2Spec11,
 				Message:    request.message,
 				Reporting:  reporting,
 				Smtp:       request.smtp,
@@ -284,7 +284,7 @@ func (h *Handler) Handle(
 			operationContext,
 			generated.SignMessageJSONRequestBody{
 				ApiVersion: generated.V1,
-				Draft:      generated.DraftIetfDkimDkim2Spec09,
+				Draft:      generated.DraftIetfDkimDkim2Spec11,
 				Message:    request.message,
 				Smtp:       request.smtp,
 				Context: generated.SigningContext{
@@ -302,7 +302,7 @@ func (h *Handler) Handle(
 			operationContext,
 			generated.ReviseMessageJSONRequestBody{
 				ApiVersion:   generated.V1,
-				Draft:        generated.DraftIetfDkimDkim2Spec09,
+				Draft:        generated.DraftIetfDkimDkim2Spec11,
 				Message:      request.message,
 				Smtp:         request.smtp,
 				IncomingSmtp: request.smtp,
@@ -328,7 +328,7 @@ func (h *Handler) Handle(
 			operationContext,
 			generated.SignDeliveryStatusJSONRequestBody{
 				ApiVersion: generated.V1,
-				Draft:      generated.DraftIetfDkimDkim2Spec09,
+				Draft:      generated.DraftIetfDkimDkim2Spec11,
 				Message:    request.dsnMessage,
 				OuterSmtp:  request.smtp,
 				Context: generated.DeliveryStatusContext{
@@ -986,7 +986,7 @@ func mapOperation(
 ) (milter.Result, error) {
 	if value == nil ||
 		value.ApiVersion != generated.V1 ||
-		value.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		value.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		string(value.Operation) != operation ||
 		!value.Operation.Valid() || !value.Result.Valid() ||
 		!value.Disposition.Valid() || value.Actions == nil ||
@@ -1105,7 +1105,7 @@ func consumeJSONValue(decoder *json.Decoder, depth int) bool {
 // validProcessContract validates every closed nested response fact and bound.
 func validProcessContract(value *generated.ProcessResponse, authservID string) bool {
 	if value == nil || value.ApiVersion != generated.V1 ||
-		value.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		value.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		!value.Disposition.Valid() || value.Actions == nil ||
 		!validProcessReportAction(value, authservID) ||
 		!validAuthenticationContract(value.Authentication) ||
@@ -1203,6 +1203,15 @@ func validProcessOutcomeMatrix(value *generated.ProcessResponse) bool {
 	if value == nil {
 		return false
 	}
+	if !authresults.LocalPassConsistent(string(value.Verification.State), string(value.Authentication.State),
+		string(value.Policy.Mode), string(value.Policy.Verdict), string(value.Policy.PrimaryReason),
+		value.Verification.PrimaryReason == generated.VerificationReasonNone && value.Authentication.PrimaryReason == generated.AuthenticationResultPrimaryReasonNone,
+		len(value.Policy.Findings), func(i int) (string, string, bool) {
+			f := value.Policy.Findings[i]
+			return string(f.Reason), string(f.Severity), f.Sequence != nil
+		}) {
+		return false
+	}
 	switch value.Replay.Class {
 	case generated.Disabled, generated.FirstSeen, generated.Exploded, generated.NotEligible:
 		return value.Verification.State == generated.PASS &&
@@ -1276,9 +1285,12 @@ func validSignatureSelector(status generated.SignatureSetResultStatus, reason ge
 }
 
 func verificationCoverageCoherent(state generated.VerificationState, scope generated.VerificationResultScope, content generated.VerificationResultHistoricalContent, signatures generated.VerificationResultHistoricalSignatures) bool {
+	if state == generated.LOCALPASS {
+		return scope == generated.Chain && content == generated.VerificationResultHistoricalContentPartial && signatures == generated.VerificationResultHistoricalSignaturesComplete
+	}
 	if state == generated.PASS {
 		return scope == generated.Chain &&
-			(content == generated.VerificationResultHistoricalContentComplete || content == generated.VerificationResultHistoricalContentPartial) &&
+			content == generated.VerificationResultHistoricalContentComplete &&
 			signatures == generated.VerificationResultHistoricalSignaturesComplete
 	}
 	return scope == generated.Current && content == generated.VerificationResultHistoricalContentNotEvaluated && signatures == generated.VerificationResultHistoricalSignaturesNotEvaluated
@@ -1315,6 +1327,8 @@ func canonicalUint64(value generated.CanonicalUint64) bool {
 // including the Draft-09 NONE state, to the lowercase report results.
 func verificationResult(value generated.VerificationState) (string, bool) {
 	switch value {
+	case generated.LOCALPASS:
+		return "localpass", true
 	case generated.PASS:
 		return verificationPass, true
 	case generated.FAIL:

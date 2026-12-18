@@ -297,7 +297,7 @@ func (c *Client) Propagate(
 		callContext,
 		generated.PropagateDeliveryStatusJSONRequestBody{
 			ApiVersion: generated.V1,
-			Draft:      generated.DraftIetfDkimDkim2Spec09,
+			Draft:      generated.DraftIetfDkimDkim2Spec11,
 			Message: generated.PropagationMessageInput{
 				Fidelity:         generated.PropagationFidelityLMTPDeliveredCRLF,
 				RawRfc5322Base64: rawMessage,
@@ -330,7 +330,7 @@ func (guard *clientGuard) mapPropagationResponse(
 	}
 	body := response.JSON200
 	if body.ApiVersion != generated.V1 ||
-		body.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		body.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		body.Operation != generated.PropagationOperationDeliveryStatusPropagation ||
 		!body.Result.Valid() || !body.Disposition.Valid() ||
 		!body.Replay.Class.Valid() {
@@ -520,7 +520,7 @@ func (c *Client) Commit(ctx context.Context, result Result) error {
 		callContext,
 		generated.CommitDeliveryStatusPropagationJSONRequestBody{
 			ApiVersion:  generated.V1,
-			Draft:       generated.DraftIetfDkimDkim2Spec09,
+			Draft:       generated.DraftIetfDkimDkim2Spec11,
 			CommitToken: result.state.commitToken,
 		},
 	)
@@ -530,7 +530,7 @@ func (c *Client) Commit(ctx context.Context, result Result) error {
 	}
 	body := response.JSON200
 	if body.ApiVersion != generated.V1 ||
-		body.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		body.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		body.State != generated.PropagationStateCommitted {
 		return &Error{}
 	}

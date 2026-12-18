@@ -21,7 +21,7 @@ certification, or universal interoperability claim.
   signing, verification, recipe, custody, SMTP, replay, daemon, OpenAPI,
   telemetry, or deployment behavior.
 - Postfix/Milter qualification is implemented. Exim is
-  `unqualified_draft09`; the five source-linked upstream, Debian, and Ubuntu
+  `unqualified_draft11`; the five source-linked upstream, Debian, and Ubuntu
   rows in the compatibility report are historical Draft-04 evidence. There is
   no current Draft-09 Exim execution claim, universal local-scan binary, or
   Exim container image.

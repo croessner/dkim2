@@ -172,6 +172,24 @@ func (h *redisHarness) runStandalone(t *testing.T) {
 		ClientCertificatePEM: material.clientCertificatePEM, ClientKeyPEM: material.clientKeyPEM,
 	}
 	store := openHarnessStore(t, config, secrets)
+	t.Run("draft06-bridge", func(t *testing.T) {
+		bridgeConfig := config
+		bridgeConfig.Draft06Bridge = true
+		bridge := openHarnessStore(t, bridgeConfig, secrets)
+		defer closeHarnessStore(t, bridge)
+		id := testIdentityWithOptions(t, dkim2.WithDraft06ReplayBridge())
+		key := deriveReplayKeyWithSecret(t, (*dkim2.ReplayDeriver).Derive, id, "old-delivery")
+		alias, ok := key.Draft06Alias()
+		if !ok {
+			t.Fatal("missing legacy coordinate")
+		}
+		retention := harnessRetention(t, 10*time.Second)
+		requireCheck(t, store, alias, retention, dkim2.ReplayCheckFirstSeen)
+		requireCheck(t, bridge, key, retention, dkim2.ReplayCheckReplayed)
+		fresh := deriveReplayKeyWithSecret(t, (*dkim2.ReplayDeriver).Derive, id, "new-delivery")
+		requireCheck(t, bridge, fresh, retention, dkim2.ReplayCheckFirstSeen)
+		requireCheck(t, store, fresh, retention, dkim2.ReplayCheckReplayed)
+	})
 	h.exerciseParity(t, store, "standalone")
 	h.exercisePropagation(t, store, "standalone")
 	requireHealthy(t, store)

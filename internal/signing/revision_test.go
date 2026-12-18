@@ -652,14 +652,14 @@ func newThreeHopRevisionTestFixtureWithHash(t *testing.T, algorithm canonical.Ha
 	seed := sha256.Sum256([]byte("dkim2 three-hop revision verifier test key"))
 	privateKey := ed25519.NewKeyFromSeed(seed[:])
 	publicKey := privateKey.Public().(ed25519.PublicKey)
-	originContent := []byte("From: sender@example.test\r\nSubject: origin\r\n\r\noldest body\r\n")
-	middleContent := []byte("From: sender@example.test\r\nSubject: previous\r\n\r\nolder body\r\n")
+	originContent := []byte("From: first@example.test\r\nSubject: origin\r\n\r\noldest body\r\n")
+	middleContent := []byte("From: second@example.test\r\nSubject: previous\r\n\r\nolder body\r\n")
 	currentContent := []byte("From: sender@example.test\r\nSubject: current\r\n\r\ncurrent body\r\n")
 	originHeader, originBody := revisionTestDigests(t, originContent, algorithm)
 	middleHeader, middleBody := revisionTestDigests(t, middleContent, algorithm)
 	currentHeader, currentBody := revisionTestDigests(t, currentContent, algorithm)
-	secondRecipe := `{"h":{"subject":[{"d":["origin"]}]},"b":[{"d":["oldest body"]}]}`
-	thirdRecipe := `{"h":{"subject":[{"d":["previous"]}]},"b":[{"d":["older body"]}]}`
+	secondRecipe := `{"h":{"from":[{"d":["first@example.test"]}],"subject":[{"d":["origin"]}]},"b":[{"d":["oldest body"]}]}`
+	thirdRecipe := `{"h":{"from":[{"d":["second@example.test"]}],"subject":[{"d":["previous"]}]},"b":[{"d":["older body"]}]}`
 	instances := []string{
 		"Message-Instance: m=1; h=" + string(algorithm) + ":" + originHeader + ":" + originBody + ";\r\n",
 		"Message-Instance: m=2; h=" + string(algorithm) + ":" + middleHeader + ":" + middleBody + "; r=" + base64.StdEncoding.EncodeToString([]byte(secondRecipe)) + ";\r\n",

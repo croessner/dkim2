@@ -140,7 +140,7 @@ func noneWireGolden(mode string, report string) string {
 	}
 	return `{"actions":` + actions + `,"api_version":"v1",` +
 		`"authentication":{"primary_reason":"none","state":"NONE"},"disposition":"continue",` +
-		`"draft":"draft-ietf-dkim-dkim2-spec-09",` +
+		`"draft":"draft-ietf-dkim-dkim2-spec-11",` +
 		`"policy":{"feedback":{"history_coverage":"not_evaluated","relay_required":false,"requested":false},` +
 		`"findings":[{"reason":"none","severity":"info"}],"mode":"` + mode + `","primary_reason":"none","verdict":"continue"},` +
 		`"replay":{"class":"not_checked"},` +

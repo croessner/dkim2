@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/croessner/dkim2/internal/canonical"
 	"github.com/croessner/dkim2/internal/instance"
+	"github.com/croessner/dkim2/internal/rawmsg"
 	"github.com/croessner/dkim2/internal/replay"
 	"github.com/croessner/dkim2/internal/signature"
 )
@@ -22,6 +24,8 @@ const (
 // SHA-512-only origin never groups with a mixed-algorithm origin.
 type ReplayProjection struct {
 	draft           string
+	legacyDigest    [32]byte
+	hasLegacy       bool
 	originDigest    [32]byte
 	hasOriginDigest bool
 	exploded        bool
@@ -154,7 +158,7 @@ func originReplayFrame(algorithm string, header, body []byte) []byte {
 	frame := make([]byte, 0, len(originReplayDomainLabel)+64+len(algorithm)+len(header)+len(body))
 	frame = append(frame, originReplayDomainLabel...)
 	frame = append(frame, 0, 1, 1)
-	frame = appendUint32ReplayField(frame, []byte(replay.DraftIdentifier))
+	frame = appendUint32ReplayField(frame, []byte(replay.DeclarationFrameID))
 	frame = append(frame, 2)
 	frame = appendUint32ReplayField(frame, []byte(algorithm))
 	frame = append(frame, 3)
@@ -198,4 +202,36 @@ func authenticatedExploded(signatures []signature.Signature, highest uint64) (bo
 		exploded = exploded || parsed.Flags().HasKnown(signature.FlagExploded)
 	}
 	return exploded, true
+}
+
+// draft06Digest reproduces the retired canonical-byte identity from an authenticated origin.
+func draft06Digest(m rawmsg.Message) ([32]byte, bool) {
+	c, err := canonical.NewCanonicalizer()
+	if err != nil {
+		return [32]byte{}, false
+	}
+	header, err := c.Draft06ReplayHeader(m.Headers())
+	if err != nil {
+		return [32]byte{}, false
+	}
+	body, err := c.BodyHashInputFromMessage(m)
+	if err != nil {
+		return [32]byte{}, false
+	}
+	h := sha256.New()
+	prefix := append([]byte("dkim2-replay-origin-v1"), 0, 1, 1)
+	_, _ = h.Write(appendUint32ReplayField(prefix, []byte(replay.Draft06FrameID)))
+	for i, b := range [][]byte{header.Bytes(), body.Bytes()} {
+		_, _ = h.Write(binary.BigEndian.AppendUint64([]byte{byte(i + 2)}, uint64(len(b))))
+		_, _ = h.Write(b)
+	}
+	return [32]byte(h.Sum(nil)), true
+}
+
+// Draft06Digest exposes a migration coordinate only alongside current sealed evidence.
+func (p ReplayProjection) Draft06Digest() ([32]byte, bool) {
+	if !p.Valid() {
+		return [32]byte{}, false
+	}
+	return p.legacyDigest, p.hasLegacy
 }

@@ -25,7 +25,7 @@ func noneProcessResponse(authority string) generated.ProcessResponse {
 		}}
 	}
 	return generated.ProcessResponse{
-		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec09,
+		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec11,
 		Verification: generated.VerificationResult{
 			State: generated.NONE, PrimaryReason: generated.VerificationReasonNone, Scope: generated.Current,
 			HistoricalContent:    generated.VerificationResultHistoricalContentNotEvaluated,

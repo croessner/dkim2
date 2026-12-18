@@ -30,7 +30,7 @@ const (
 	keyDraft       = "draft"
 	keyProjection  = "delivery_status"
 	keyPropagation = "propagation"
-	valueDraft     = "draft-ietf-dkim-dkim2-spec-09"
+	valueDraft     = "draft-ietf-dkim-dkim2-spec-11"
 	testNextHop    = "<previous@hop.example>"
 )
 

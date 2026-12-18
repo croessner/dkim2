@@ -1,7 +1,7 @@
 # Compatibility Statement
 
-The preview baseline implements `draft-ietf-dkim-dkim2-spec-09` with the
-`draft-ietf-dkim-dkim2-dns-03` DNS behavior identifier. A later draft
+The preview baseline implements `draft-ietf-dkim-dkim2-spec-11` with the
+`draft-ietf-dkim-dkim2-dns-04` DNS behavior identifier. A later draft
 is a reviewed behavior migration, not an automatic compatibility update.
 
 ## Public surfaces
@@ -39,7 +39,7 @@ is a reviewed behavior migration, not an automatic compatibility update.
   propagator module introduces the frozen configuration root
   `dkim2-dsn-propagator-config-v1` documented in
   [`cmd/dkim2-dsn-propagator/README.md`](../../cmd/dkim2-dsn-propagator/README.md).
-- Exim compatibility is `unqualified_draft09`. The exact five source-linked
+- Exim compatibility is `unqualified_draft11`. The exact five source-linked
   rows in the dated compatibility report are historical Draft-04 evidence and
   do not qualify Draft-09. There is no portable Exim report, universal
   local-scan ABI binary, binary package, or container image.
@@ -181,7 +181,7 @@ resolver stay downward only (D8) and never query a Domain Policy Record.
 Draft-09 baseline (`v0.3.0`; disposition C4, C5, C7, C9):
 
 - Added: `MaxCarriedTXTRecords`.
-- Changed: `DraftIdentifier` (`draft-ietf-dkim-dkim2-spec-09`).
+- Changed: `DraftIdentifier` (`draft-ietf-dkim-dkim2-spec-11`).
 - Changed behavior without a signature change: `NewFoundTXTLookupResult`
   and `TXTLookupResult.Records` carry up to `MaxCarriedTXTRecords()` payloads
   instead of one, so the resolver can ignore records whose `v=` is not
@@ -196,7 +196,7 @@ DNS-03 baseline (`v0.4.0`; disposition
 `docs/specs/dns-03-migration-disposition.md` C2 and C15):
 
 - No exported declaration is added, removed, or changed. `DraftIdentifier`
-  stays `draft-ietf-dkim-dkim2-spec-09`; the DNS draft identifier is not part
+  stays `draft-ietf-dkim-dkim2-spec-11`; the DNS draft identifier is not part
   of the exported API, the HTTP wire contract, or any bound value.
 - Changed behavior without a signature change: `DNSPublicKeyProvider`
   reports `PublicKeyStatusInvalid` (PERMERROR `invalid_key`) for a key record
@@ -261,7 +261,7 @@ unknown algorithm is reported as `SignatureStatusPERMERROR` with
 count is unchanged because the manifest counts the constant block as one
 declaration.
 
-`DraftIdentifier` is `draft-ietf-dkim-dkim2-spec-09`.
+`DraftIdentifier` is `draft-ietf-dkim-dkim2-spec-11`.
 `NewDSNSigningEvidenceRequest` no longer takes a `DSNIdentity`; the Section
 16.2 resolver chooses it (see
 [Delivery-status signing identity](#delivery-status-signing-identity)).

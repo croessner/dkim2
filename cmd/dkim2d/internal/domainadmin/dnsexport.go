@@ -3,7 +3,9 @@ package domainadmin
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/x509"
@@ -423,6 +425,16 @@ func dnsKeyValue(algorithm provider.Algorithm, publicSPKI []byte) (string, []byt
 			return "", nil, newError(CodeDNSAlgorithmMismatch)
 		}
 		return "ed25519", bytes.Clone(key), nil
+	case provider.AlgorithmNISTP384SHA384:
+		key, ok := public.(*ecdsa.PublicKey)
+		if !ok || key.Curve != elliptic.P384() {
+			return "", nil, newError(CodeDNSAlgorithmMismatch)
+		}
+		raw, err := key.Bytes()
+		if err != nil {
+			return "", nil, newError(CodeDNSInvalid)
+		}
+		return "nistp384", raw, nil
 	case provider.AlgorithmMLDSA44:
 		key, ok := public.(*mldsa.PublicKey)
 		if !ok || key == nil || key.Parameters() != mldsa.MLDSA44() {

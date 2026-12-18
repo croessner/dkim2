@@ -14,11 +14,13 @@ import (
 
 const (
 	// DraftBaseline identifies the active DKIM2 verification draft.
-	DraftBaseline = "draft-ietf-dkim-dkim2-spec-09"
+	DraftBaseline = "draft-ietf-dkim-dkim2-spec-11"
 	// AlgorithmRSASHA256 identifies RSA with SHA-256 and PKCS#1 v1.5 verification.
 	AlgorithmRSASHA256 = signature.AlgorithmRSASHA256
 	// AlgorithmEd25519SHA256 identifies Ed25519 verification over SHA-256 digest bytes.
 	AlgorithmEd25519SHA256 = signature.AlgorithmEd25519SHA256
+	// AlgorithmNISTP384SHA384 identifies ECDSA over SHA-384 on P-384.
+	AlgorithmNISTP384SHA384 = signature.AlgorithmNISTP384SHA384
 	// AlgorithmMLDSA44 identifies pure ML-DSA-44 verification over the
 	// complete Section 12.8 input with the "DKIM2" context string.
 	AlgorithmMLDSA44 = signature.AlgorithmMLDSA44
@@ -51,6 +53,7 @@ type Clock func() time.Time
 
 // Options contains validated verifier dependencies and local policies.
 type Options struct {
+	Draft06Bridge bool
 	// AlgorithmPolicy controls known signature algorithms and RSA key size.
 	AlgorithmPolicy AlgorithmPolicy
 	// Limits bounds verification result and request dimensions.
@@ -139,7 +142,7 @@ func DefaultRevisionLimits() RevisionLimits {
 // DefaultAlgorithmPolicy returns the active signature algorithm allowlist.
 func DefaultAlgorithmPolicy() AlgorithmPolicy {
 	return AlgorithmPolicy{
-		AllowedAlgorithms: []Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmMLDSA44},
+		AllowedAlgorithms: []Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmNISTP384SHA384, AlgorithmMLDSA44},
 		MinRSABits:        defaultRSAMinBits,
 		MaxRSABits:        cryptodkim2.DefaultLimits().MaxRSABits,
 	}

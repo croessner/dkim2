@@ -11,17 +11,17 @@ func TestLimitProfilesMatchFrozenMaxima(t *testing.T) {
 	wantDefault := Limits{
 		MaxIdentifierBytes: 128, MaxDomainBytes: 253, MaxDomainLabels: 127,
 		MaxSelectorBytes: 253, MaxSelectorLabels: 127, MaxProfiles: 1024,
-		MaxCredentialsPerProfile: 3, MaxHandles: 3072, MaxPolicies: 4096,
+		MaxCredentialsPerProfile: 4, MaxHandles: 4096, MaxPolicies: 4096,
 		MaxJSONFileBytes: 1_048_576, MaxJSONDepth: 16, MaxJSONStringBytes: 16_384,
 		MaxDecodedStringBytes: 1_048_576, MaxDecodedPublicKeyBytes: 2_048,
-		MaxRecords: 11_264,
+		MaxRecords: 13_312,
 	}
 	wantProduction := wantDefault
-	wantProduction.MaxProfiles, wantProduction.MaxHandles, wantProduction.MaxPolicies = 32768, 98304, 65536
-	wantProduction.MaxJSONFileBytes, wantProduction.MaxDecodedStringBytes, wantProduction.MaxRecords = 128<<20, 128<<20, 294912
+	wantProduction.MaxProfiles, wantProduction.MaxHandles, wantProduction.MaxPolicies = 32768, 131072, 65536
+	wantProduction.MaxJSONFileBytes, wantProduction.MaxDecodedStringBytes, wantProduction.MaxRecords = 128<<20, 128<<20, 360448
 	wantHard := wantDefault
-	wantHard.MaxProfiles, wantHard.MaxHandles, wantHard.MaxPolicies = 131072, 393216, 262144
-	wantHard.MaxJSONFileBytes, wantHard.MaxDecodedStringBytes, wantHard.MaxRecords = 512<<20, 512<<20, 1179648
+	wantHard.MaxProfiles, wantHard.MaxHandles, wantHard.MaxPolicies = 131072, 524288, 262144
+	wantHard.MaxJSONFileBytes, wantHard.MaxDecodedStringBytes, wantHard.MaxRecords = 512<<20, 512<<20, 1441792
 	if hard, defaults, production := HardLimits(), DefaultLimits(), ProductionLimits(); hard != wantHard || defaults != wantDefault || production != wantProduction {
 		t.Fatalf("limit profile drift")
 	}
@@ -128,7 +128,7 @@ func TestUsageConstructionDerivesExactRecordCountAndKeepsFieldsPrivate(t *testin
 	}
 	if usage.Profiles() != limits.MaxProfiles || usage.Credentials() != limits.MaxProfiles*limits.MaxCredentialsPerProfile ||
 		usage.Handles() != limits.MaxHandles || usage.Policies() != limits.MaxPolicies ||
-		usage.Records() != 1179648 || usage.Bytes() != limits.MaxDecodedStringBytes {
+		usage.Records() != 1441792 || usage.Bytes() != limits.MaxDecodedStringBytes {
 		t.Fatalf("usage maxima = profiles=%d credentials=%d handles=%d policies=%d records=%d bytes=%d",
 			usage.Profiles(), usage.Credentials(), usage.Handles(), usage.Policies(), usage.Records(), usage.Bytes())
 	}

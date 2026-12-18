@@ -483,7 +483,7 @@ func bootstrap() error {
 func generateSigningMaterial(
 	domain, selector, handle, profile, use string,
 ) (*signingMaterial, error) {
-	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	privateKey, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		return nil, errFixture
 	}

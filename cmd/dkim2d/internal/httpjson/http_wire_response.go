@@ -63,7 +63,7 @@ func newErrorResponse(
 		ApiVersion: generated.V1,
 		Category:   category,
 		Code:       code,
-		Draft:      generated.DraftIetfDkimDkim2Spec09,
+		Draft:      generated.DraftIetfDkimDkim2Spec11,
 	}, maxErrorResponseBytes)
 	if err != nil {
 		return preMarshaledResponse{}, err
@@ -132,7 +132,7 @@ func validSuccessResponse(value any) bool {
 // members, so that an incoherent internal result never reaches the wire.
 func validPropagationResponse(response generated.DSNPropagateResponse) bool {
 	if response.ApiVersion != generated.V1 ||
-		response.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		response.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		response.Operation != generated.PropagationOperationDeliveryStatusPropagation ||
 		!response.Result.Valid() || !response.Disposition.Valid() ||
 		!response.Replay.Class.Valid() ||
@@ -205,7 +205,7 @@ func validPropagationOutput(output generated.PropagationOutput) bool {
 // validPropagationCommitResponse validates the closed committed singleton.
 func validPropagationCommitResponse(response generated.DSNPropagateCommitResponse) bool {
 	return response.ApiVersion == generated.V1 &&
-		response.Draft == generated.DraftIetfDkimDkim2Spec09 &&
+		response.Draft == generated.DraftIetfDkimDkim2Spec11 &&
 		response.State == generated.PropagationStateCommitted
 }
 
@@ -284,11 +284,11 @@ func validStatusResponse(value any) bool {
 	switch response := value.(type) {
 	case generated.HealthResponse:
 		return response.ApiVersion == generated.V1 &&
-			response.Draft == generated.DraftIetfDkimDkim2Spec09 &&
+			response.Draft == generated.DraftIetfDkimDkim2Spec11 &&
 			response.Status == generated.Alive
 	case generated.ReadinessResponse:
 		return response.ApiVersion == generated.V1 &&
-			response.Draft == generated.DraftIetfDkimDkim2Spec09 &&
+			response.Draft == generated.DraftIetfDkimDkim2Spec11 &&
 			response.Status == generated.Ready
 	default:
 		return false
@@ -301,7 +301,7 @@ func validProcessResponse(response generated.ProcessResponse) bool {
 		return validNoneProcessResponse(response)
 	}
 	if response.ApiVersion != generated.V1 ||
-		response.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		response.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		!response.Disposition.Valid() ||
 		!validProcessActions(response) ||
 		!response.Replay.Class.Valid() ||
@@ -309,6 +309,15 @@ func validProcessResponse(response generated.ProcessResponse) bool {
 		!validVerificationResponse(response.Verification) ||
 		!validVerifierProjection(response.VerifierProjection, response.Verification) ||
 		!validPolicyResponse(response.Policy) {
+		return false
+	}
+	if !authresults.LocalPassConsistent(string(response.Verification.State), string(response.Authentication.State),
+		string(response.Policy.Mode), string(response.Policy.Verdict), string(response.Policy.PrimaryReason),
+		response.Verification.PrimaryReason == generated.VerificationReasonNone && response.Authentication.PrimaryReason == generated.AuthenticationResultPrimaryReasonNone,
+		len(response.Policy.Findings), func(i int) (string, string, bool) {
+			f := response.Policy.Findings[i]
+			return string(f.Reason), string(f.Severity), f.Sequence != nil
+		}) {
 		return false
 	}
 	switch response.Replay.Class {
@@ -378,7 +387,7 @@ func validVerifierProjection(projection *generated.VerifierProjection, verificat
 	if projection == nil {
 		return true
 	}
-	if projection.Schema != generated.Dkim2VerifierProjectionV1 || projection.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+	if projection.Schema != generated.Dkim2VerifierProjectionV1 || projection.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		projection.BindingAlgorithm != generated.Sha256 || len(projection.Binding) != 32 ||
 		len(projection.Hops) == 0 || len(projection.Hops) > 128 || verification.Target == nil ||
 		strconv.Itoa(len(projection.Hops)) != verification.Target.Sequence {
@@ -406,7 +415,7 @@ func validVerifierHop(hop generated.VerifierHop, index int) bool {
 func validVerifierHopShape(hop generated.VerifierHop, index int) bool {
 	return hop.Sequence == strconv.Itoa(index+1) && validCanonicalUint64(hop.MessageInstance) &&
 		len(hop.HopBinding) == 32 && validSigningDomain(hop.SignerDomain) &&
-		len(hop.SignatureAlgorithms) > 0 && len(hop.SignatureAlgorithms) <= 3 &&
+		len(hop.SignatureAlgorithms) > 0 && len(hop.SignatureAlgorithms) <= 4 &&
 		sortedUniqueVerifierAlgorithms(hop.SignatureAlgorithms) && hop.SignatureState == generated.VerifierHopSignatureStatePass &&
 		hop.CustodyTransition.Valid() && hop.RecipeMode.Valid() && hop.RecipeBodyMode.Valid() &&
 		hop.HistoryHeaderState.Valid() && hop.HistoryBodyState.Valid() && hop.BodyAvailability.Valid() &&
@@ -520,7 +529,7 @@ func validProcessActions(response generated.ProcessResponse) bool {
 // validOperationResponse validates one complete sign or revision response.
 func validOperationResponse(response generated.OperationResponse) bool {
 	if response.ApiVersion != generated.V1 ||
-		response.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		response.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		!response.Operation.Valid() || !response.Result.Valid() ||
 		!response.Disposition.Valid() ||
 		!validWireOperationOutcome(response.Result, response.Disposition) ||
@@ -587,9 +596,12 @@ func validVerificationResponse(response generated.VerificationResult) bool {
 }
 
 func verificationCoverageCoherent(state generated.VerificationState, scope generated.VerificationResultScope, content generated.VerificationResultHistoricalContent, signatures generated.VerificationResultHistoricalSignatures) bool {
+	if state == generated.LOCALPASS {
+		return scope == generated.Chain && content == generated.VerificationResultHistoricalContentPartial && signatures == generated.VerificationResultHistoricalSignaturesComplete
+	}
 	if state == generated.PASS {
 		return scope == generated.Chain &&
-			(content == generated.VerificationResultHistoricalContentComplete || content == generated.VerificationResultHistoricalContentPartial) &&
+			content == generated.VerificationResultHistoricalContentComplete &&
 			signatures == generated.VerificationResultHistoricalSignaturesComplete
 	}
 	return scope == generated.Current && content == generated.VerificationResultHistoricalContentNotEvaluated && signatures == generated.VerificationResultHistoricalSignaturesNotEvaluated

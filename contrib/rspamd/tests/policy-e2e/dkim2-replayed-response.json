@@ -1,6 +1,6 @@
 {
   "api_version": "v1",
-  "draft": "draft-ietf-dkim-dkim2-spec-09",
+  "draft": "draft-ietf-dkim-dkim2-spec-11",
   "verification": {
     "state": "PASS",
     "primary_reason": "none",

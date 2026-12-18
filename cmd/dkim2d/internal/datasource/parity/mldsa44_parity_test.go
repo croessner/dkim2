@@ -3,7 +3,9 @@ package parity
 import (
 	"context"
 	"crypto"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
@@ -31,11 +33,11 @@ type parityCredential struct {
 	pkcs8     []byte
 }
 
-// threeAlgorithmCorpus returns one RSA, Ed25519, and ML-DSA-44 credential
+// fourAlgorithmCorpus returns one RSA, Ed25519, and ML-DSA-44 credential
 // with distinct selectors and handles.
-func threeAlgorithmCorpus(t *testing.T) []parityCredential {
+func fourAlgorithmCorpus(t *testing.T) []parityCredential {
 	t.Helper()
-	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,12 +49,17 @@ func threeAlgorithmCorpus(t *testing.T) []parityCredential {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ecKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
 	credentials := []parityCredential{
+		{algorithm: provider.AlgorithmNISTP384SHA384, selector: "ec", handle: "handle-ec"},
 		{algorithm: provider.AlgorithmMLDSA44, selector: "pq", handle: "handle-ml"},
 		{algorithm: provider.AlgorithmEd25519SHA256, selector: "ed", handle: "handle-ed"},
 		{algorithm: provider.AlgorithmRSASHA256, selector: "rsa", handle: "handle-rsa"},
 	}
-	for index, private := range []crypto.Signer{mlKey, edPrivate, rsaKey} {
+	for index, private := range []crypto.Signer{ecKey, mlKey, edPrivate, rsaKey} {
 		credentials[index].spki, err = x509.MarshalPKIXPublicKey(private.Public())
 		if err != nil {
 			t.Fatal(err)
@@ -65,13 +72,13 @@ func threeAlgorithmCorpus(t *testing.T) []parityCredential {
 	return credentials
 }
 
-// TestSharedProviderParityThreeAlgorithmProfile proves memory, flat-file,
+// TestSharedProviderParityFourAlgorithmProfile proves memory, flat-file,
 // LDAP, and the SQL snapshot mapper (PostgreSQL; MySQL and MariaDB share the
 // same snapshot owner) accept one profile with rsa-sha256, ed25519-sha256,
 // and mldsa44 credentials through the same domain contract, and that every
 // provider rejects it when the credential bound is narrowed to two.
-func TestSharedProviderParityThreeAlgorithmProfile(t *testing.T) {
-	corpus := threeAlgorithmCorpus(t)
+func TestSharedProviderParityFourAlgorithmProfile(t *testing.T) {
+	corpus := fourAlgorithmCorpus(t)
 	at := time.Now().UTC()
 	var bindings []provider.Binding
 	var flatBindings []signingflatfile.Binding
@@ -95,21 +102,21 @@ func TestSharedProviderParityThreeAlgorithmProfile(t *testing.T) {
 		flatBindings = append(flatBindings, flatBinding)
 	}
 	for _, limits := range []provider.Limits{provider.DefaultLimits(), narrowedCredentialLimits()} {
-		wantValid := limits.MaxCredentialsPerProfile >= 3
+		wantValid := limits.MaxCredentialsPerProfile >= 4
 		datasets := map[string]func() (*provider.Dataset, error){
-			"memory": func() (*provider.Dataset, error) { return threeAlgorithmDataset(corpus, limits) },
+			"memory": func() (*provider.Dataset, error) { return fourAlgorithmDataset(corpus, limits) },
 			"ldap": func() (*provider.Dataset, error) {
-				return datasourceldap.MapDataset(threeAlgorithmLDAPRecords(corpus), limits)
+				return datasourceldap.MapDataset(fourAlgorithmLDAPRecords(corpus), limits)
 			},
 			"sql": func() (*provider.Dataset, error) {
-				return datasourcepostgresql.MapDataset(threeAlgorithmSQLRows(corpus), limits)
+				return datasourcepostgresql.MapDataset(fourAlgorithmSQLRows(corpus), limits)
 			},
 		}
 		for name, build := range datasets {
 			dataset, err := build()
 			if !wantValid {
 				if err == nil {
-					t.Fatalf("%s accepted three credentials under a bound of two", name)
+					t.Fatalf("%s accepted four credentials under a bound of two", name)
 				}
 				continue
 			}
@@ -126,7 +133,7 @@ func TestSharedProviderParityThreeAlgorithmProfile(t *testing.T) {
 			}
 		}
 	}
-	flat, err := signingflatfile.Open(threeAlgorithmFlatDocument(t, corpus), flatBindings, at)
+	flat, err := signingflatfile.Open(fourAlgorithmFlatDocument(t, corpus), flatBindings, at)
 	if err != nil {
 		t.Fatalf("flat-file Open() error = %v", err)
 	}
@@ -143,8 +150,8 @@ func narrowedCredentialLimits() provider.Limits {
 	return limits
 }
 
-// threeAlgorithmDataset builds the corpus through the provider-neutral constructors.
-func threeAlgorithmDataset(corpus []parityCredential, limits provider.Limits) (*provider.Dataset, error) {
+// fourAlgorithmDataset builds the corpus through the provider-neutral constructors.
+func fourAlgorithmDataset(corpus []parityCredential, limits provider.Limits) (*provider.Dataset, error) {
 	credentials := make([]provider.Credential, 0, len(corpus))
 	handles := make([]string, 0, len(corpus))
 	for _, entry := range corpus {
@@ -168,8 +175,8 @@ func threeAlgorithmDataset(corpus []parityCredential, limits provider.Limits) (*
 	return provider.NewDataset(1, handles, []provider.Profile{profile}, []provider.Policy{policy}, limits)
 }
 
-// threeAlgorithmLDAPRecords projects the corpus into exact LDAP records.
-func threeAlgorithmLDAPRecords(corpus []parityCredential) datasourceldap.DatasetRecords {
+// fourAlgorithmLDAPRecords projects the corpus into exact LDAP records.
+func fourAlgorithmLDAPRecords(corpus []parityCredential) datasourceldap.DatasetRecords {
 	records := ldapRecords(corpus[0].spki)
 	value := func(text string) [][]byte { return [][]byte{[]byte(text)} }
 	records.Handles, records.Credentials = nil, nil
@@ -193,8 +200,8 @@ func threeAlgorithmLDAPRecords(corpus []parityCredential) datasourceldap.Dataset
 	return records
 }
 
-// threeAlgorithmSQLRows projects the corpus into exact SQL snapshot rows.
-func threeAlgorithmSQLRows(corpus []parityCredential) datasourcepostgresql.DatasetRows {
+// fourAlgorithmSQLRows projects the corpus into exact SQL snapshot rows.
+func fourAlgorithmSQLRows(corpus []parityCredential) datasourcepostgresql.DatasetRows {
 	rows := postgresqlRows(corpus[0].spki, nil)
 	rows.Handles, rows.Credentials, rows.KeyMaterial = nil, nil, nil
 	for _, entry := range corpus {
@@ -212,8 +219,8 @@ func threeAlgorithmSQLRows(corpus []parityCredential) datasourcepostgresql.Datas
 	return rows
 }
 
-// threeAlgorithmFlatDocument serializes the corpus in the flat-file shape.
-func threeAlgorithmFlatDocument(t *testing.T, corpus []parityCredential) []byte {
+// fourAlgorithmFlatDocument serializes the corpus in the flat-file shape.
+func fourAlgorithmFlatDocument(t *testing.T, corpus []parityCredential) []byte {
 	t.Helper()
 	handles := make([]any, 0, len(corpus))
 	credentials := make([]any, 0, len(corpus))

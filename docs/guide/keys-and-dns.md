@@ -16,7 +16,7 @@ A **selector** is the name of one key. Verifiers look the key up at
 
 | Selector | Algorithm | Used for |
 | --- | --- | --- |
-| `rsa-2026a` | `rsa-sha256`, 2048 bits | outbound mail |
+| `rsa-2026a` | `rsa-sha256`, 3072 bits | outbound mail |
 | `ed-2026a` | `ed25519-sha256` | outbound mail |
 | `ml-2026a` | `mldsa44` | outbound mail (optional, see [step 7](#7-add-ml-dsa-44-later)) |
 | `bounce-rsa-2026a` | `rsa-sha256` | bounces (only if you sign bounces) |
@@ -24,9 +24,12 @@ A **selector** is the name of one key. Verifiers look the key up at
 
 Recommendations:
 
-- **Sign with RSA and Ed25519 together.** A profile with both keys produces
+- **Prefer P-384 after interoperability testing.** Use `nistp384-sha384`
+  with a separate selector. A profile containing only this key and
+  `mldsa44` emits two alternative groups. Keep DKIM1 selectors independent.
+- **Existing RSA and Ed25519 profiles** can continue. Both keys produce
   one signature that needs both to verify. RSA keeps compatibility, Ed25519
-  is small and fast. RSA keys must have at least 2048 bits.
+  is small and fast. RSA keys must have at least 3072 bits.
 - **ML-DSA-44 (`mldsa44`) is optional.** It is the post-quantum algorithm.
   Its DNS record is about 1,770 characters, which some DNS web interfaces
   cannot store. Add it later as a third key if you want it
@@ -45,7 +48,7 @@ file with mode `0600`, never overwrites an existing file, and prints only
 public material:
 
 ```sh
-dkim2d datasource key generate --algorithm rsa-sha256 --rsa-bits 2048 \
+dkim2d datasource key generate --algorithm rsa-sha256 --rsa-bits 3072 \
   --domain example.test --selector rsa-2026a \
   --private-key /var/lib/dkim2/signer/<generation>/rsa-2026a.pem
 ```
@@ -154,7 +157,7 @@ openssl rand 32 > "$DIR/process.cap"        # required, given to no adapter here
 openssl rand 32 > "$DIR/sign.cap"           # for the originator adapter
 
 # Keys.
-dkim2d datasource key generate --algorithm rsa-sha256 --rsa-bits 2048 \
+dkim2d datasource key generate --algorithm rsa-sha256 --rsa-bits 3072 \
   --domain example.test --selector rsa-2026a \
   --private-key "$DIR/rsa-2026a.pem" > "$OUT/rsa-2026a.txt"
 dkim2d datasource key generate --algorithm ed25519-sha256 \
@@ -241,7 +244,7 @@ one key bound to two uses.
 
 ## 7. Add ML-DSA-44 later
 
-A profile holds at most three keys, one per algorithm. With ML-DSA-44 the
+A profile holds at most four keys, one per algorithm. With ML-DSA-44 the
 signer writes `s=` as `rsa,ed25519 | mldsa44`: the RSA and Ed25519 pair is
 one group, ML-DSA-44 an alternative group (see the
 [tag cheat sheet](tag-cheatsheet.md#how-several-algorithms-in-s-combine)).
@@ -272,7 +275,7 @@ ml-2026a._domainkey.example.test. 3600 IN TXT "v=DKIM1; k=mldsa44; p=nbKwMBIuW1U
 The output lines go to the same places as for RSA and Ed25519. The
 `public_key_spki` value starts with `MIIFMj`; the DNS `p=` value is the raw
 1,312-byte key in Base64 (1,752 characters) and has no common prefix. The
-private key file holds only the 32-byte seed. DNS-03 defines `k=mldsa44` as
+private key file holds only the 32-byte seed. DNS-04 defines `k=mldsa44` as
 the key type for this raw key (see
 [Known limitations](../reference/known-limitations.md#post-quantum-algorithms)).
 

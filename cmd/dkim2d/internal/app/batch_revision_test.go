@@ -112,7 +112,7 @@ func TestBatchRevisionRejectsInvalidEvidenceWithoutRemovedFlagRestrictions(t *te
 		want                          OperationResultClass
 	}{
 		{name: "local plus external", external: 1, want: OperationPass},
-		{name: "changed body", mutateCurrent: true, external: 2, want: OperationPass},
+		{name: "changed body without From", mutateCurrent: true, external: 2, want: OperationPermerror},
 		{name: "corrupt original", mutateOriginal: true, external: 2, want: OperationPermerror},
 		{name: "received only", external: 2, want: OperationPass},
 	} {

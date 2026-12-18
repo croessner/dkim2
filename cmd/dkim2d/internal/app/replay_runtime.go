@@ -421,6 +421,7 @@ func constructRedisReplayRuntime(
 		return nil
 	}
 	storeConfig := redisStoreConfig(redisConfig, limits)
+	storeConfig.Draft06Bridge = replayConfig.Draft06Bridge()
 	if storeConfig.Validate() != nil {
 		return nil
 	}

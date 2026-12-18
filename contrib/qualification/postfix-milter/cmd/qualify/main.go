@@ -586,7 +586,7 @@ var qualificationIdentities = []signingIdentity{
 
 // writeSigningGeneration creates the synthetic RSA profiles, policies, and
 // private manifest of the qualification stack and returns the TXT records the
-// fixture authority must publish for them. Keys use the 2048-bit RSA signing
+// fixture authority must publish for them. Keys use the 3072-bit RSA signing
 // floor that the daemon enforces when it loads a signing profile.
 func writeSigningGeneration(generation string) (map[string]string, error) {
 	handles := make([]any, 0, len(qualificationIdentities))
@@ -1551,7 +1551,7 @@ func reviseViaDaemon(
 func signDSNViaDaemon(tenant string, outer smtpEnvelope, message []byte) ([]byte, error) {
 	request := map[string]any{
 		"api_version": "v1",
-		"draft":       "draft-ietf-dkim-dkim2-spec-09",
+		"draft":       "draft-ietf-dkim-dkim2-spec-11",
 		"message": map[string]any{
 			"raw_rfc5322_base64": base64.StdEncoding.EncodeToString(message),
 		},
@@ -1571,7 +1571,7 @@ func callSigningRoute(
 ) ([]byte, error) {
 	request := map[string]any{
 		"api_version": "v1",
-		"draft":       "draft-ietf-dkim-dkim2-spec-09",
+		"draft":       "draft-ietf-dkim-dkim2-spec-11",
 		"message": map[string]any{
 			"raw_rfc5322_base64": base64.StdEncoding.EncodeToString(message),
 			"fidelity":           "raw_rfc5322",
@@ -2104,7 +2104,7 @@ func classifyReceivedNotification(
 	defer clear(capability)
 	request := map[string]any{
 		"api_version": "v1",
-		"draft":       "draft-ietf-dkim-dkim2-spec-09",
+		"draft":       "draft-ietf-dkim-dkim2-spec-11",
 		"message": map[string]any{
 			"raw_rfc5322_base64": base64.StdEncoding.EncodeToString(notice),
 			"fidelity":           "raw_rfc5322",

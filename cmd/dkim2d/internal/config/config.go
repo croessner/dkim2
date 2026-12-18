@@ -249,6 +249,7 @@ type sqlSigningState struct {
 }
 
 type dnsState struct {
+	tcpOnly              bool
 	lookupTimeout        time.Duration
 	maxConcurrentLookups uint16
 	maxCacheEntries      uint32
@@ -260,6 +261,9 @@ type dnsState struct {
 // verificationState carries local verification policy that the Draft-09
 // baseline leaves to the operator.
 type verificationState struct {
+	algorithms []dkim2.Algorithm
+	bridge06   bool
+	allowNull  bool
 	// allowSubdomainFrom selects the Draft-09 Section 11.1 upward Authentic
 	// From match resolved through Domain Policy Records (true, conforming
 	// default) or the documented downward-only local policy (false).
@@ -276,6 +280,7 @@ type replayState struct {
 	pruneBudget         uint32
 	maxInFlight         uint32
 	maxAdmissionWaiters uint32
+	bridge06            bool
 	countDirect         bool
 	redis               redisState
 	hasReplayConfig     bool
@@ -451,6 +456,7 @@ func validateSnapshot(values map[string]rawValue, presence map[string]Presence) 
 	if err != nil {
 		return nil, err
 	}
+	verification.bridge06 = replay.bridge06
 	process, err := parseProcess(values)
 	if err != nil {
 		return nil, err
@@ -1316,6 +1322,10 @@ func validIdentifier(value string, maximum int) bool {
 
 // parseDNS validates the bounded DNS lookup and cache controls.
 func parseDNS(values map[string]rawValue) (dnsState, error) {
+	tcpOnly, err := boolValue(values, pathDNSTCPOnly)
+	if err != nil {
+		return dnsState{}, err
+	}
 	timeout, err := durationValue(values, pathDNSLookupTimeout, time.Millisecond, 30*time.Second, false)
 	if err != nil {
 		return dnsState{}, err
@@ -1341,7 +1351,7 @@ func parseDNS(values map[string]rawValue) (dnsState, error) {
 		return dnsState{}, err
 	}
 	return dnsState{
-		lookupTimeout: timeout, maxConcurrentLookups: uint16(concurrent), maxCacheEntries: uint32(maxEntries),
+		tcpOnly: tcpOnly, lookupTimeout: timeout, maxConcurrentLookups: uint16(concurrent), maxCacheEntries: uint32(maxEntries),
 		positiveTTLCap: positiveCap, negativeTTLCap: negativeCap, stableErrorTTLCap: stableErrorCap,
 	}, nil
 }
@@ -1352,7 +1362,19 @@ func parseVerification(values map[string]rawValue) (verificationState, error) {
 	if err != nil {
 		return verificationState{}, err
 	}
-	return verificationState{allowSubdomainFrom: allow}, nil
+	null, err := boolValue(values, pathVerificationAllowNull)
+	if err != nil {
+		return verificationState{}, err
+	}
+	var algorithms []dkim2.Algorithm
+	for token := range strings.SplitSeq(values[pathVerificationAlgorithms].text, ",") {
+		algorithm := dkim2.Algorithm(token)
+		if !algorithm.Known() || algorithm == dkim2.AlgorithmUnknown || slices.Contains(algorithms, algorithm) {
+			return verificationState{}, newError(CodeInvalidField)
+		}
+		algorithms = append(algorithms, algorithm)
+	}
+	return verificationState{algorithms: algorithms, allowNull: null, allowSubdomainFrom: allow}, nil
 }
 
 // parseReplay validates selected provider-neutral and provider-specific values.
@@ -1410,6 +1432,10 @@ func parseReplay(values map[string]rawValue, backend ReplayBackend, generation, 
 	result.pruneBudget = uint32(pruneBudget)
 	result.maxInFlight = uint32(maxInFlight)
 	result.maxAdmissionWaiters = uint32(maxAdmissionWaiters)
+	result.bridge06, err = boolValue(values, pathReplayBridge)
+	if err != nil || result.bridge06 && (backend != ReplayRedis || !countDirect) {
+		return replayState{}, newError(CodeInvalidMatrix)
+	}
 	result.countDirect = countDirect
 	result.hasReplayConfig = true
 	if backend == ReplayMemory {

@@ -519,6 +519,8 @@ const (
 	ResultTemperror
 	// ResultNone identifies an operation-owned not-applicable result.
 	ResultNone
+	// ResultLocalPass admits authenticated transport on inbound processing only.
+	ResultLocalPass
 )
 
 // Plan is one complete admitted daemon outcome and ordered mutation list.
@@ -559,7 +561,7 @@ func newPlan(
 	disposition Disposition,
 	actions []Action,
 ) (Plan, error) {
-	if result < ResultPass || result > ResultNone ||
+	if result < ResultPass || result > ResultLocalPass || (result == ResultLocalPass && operation != OperationProcess) ||
 		disposition < DispositionAccept || disposition > DispositionTempfail ||
 		!validPlanActions(operation, result, disposition, actions) {
 		return Plan{}, NewError(FailureContract)

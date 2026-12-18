@@ -19,6 +19,8 @@ func (m Mode) Known() bool { return m == ModeStrict || m == ModePermissive || m 
 type ProtocolClass string
 
 const (
+	// ProtocolLOCALPASS reports authenticated transport with partial body history.
+	ProtocolLOCALPASS ProtocolClass = "LOCALPASS"
 	// ProtocolPASS reports successful verification.
 	ProtocolPASS ProtocolClass = "PASS"
 	// ProtocolFAIL reports a supported integrity mismatch.
@@ -31,7 +33,7 @@ const (
 
 // Known reports whether the class belongs to the closed verification vocabulary.
 func (p ProtocolClass) Known() bool {
-	return p == ProtocolPASS || p == ProtocolFAIL || p == ProtocolPERMERROR || p == ProtocolTEMPERROR
+	return p == ProtocolLOCALPASS || p == ProtocolPASS || p == ProtocolFAIL || p == ProtocolPERMERROR || p == ProtocolTEMPERROR
 }
 
 // Verdict identifies one local policy disposition.
@@ -147,6 +149,7 @@ const (
 	ReasonInvalidInput                  PolicyReason = "invalid_input"
 	ReasonLimitExceeded                 PolicyReason = "limit_exceeded"
 	ReasonInternalContract              PolicyReason = "internal_contract"
+	ReasonProtocolLocalPass             PolicyReason = "protocol_localpass"
 	ReasonProtocolPass                  PolicyReason = "protocol_pass"
 	ReasonProtocolFail                  PolicyReason = "protocol_fail"
 	ReasonProtocolPermerror             PolicyReason = "protocol_permerror"
@@ -173,7 +176,7 @@ const (
 func (r PolicyReason) Known() bool {
 	switch r {
 	case ReasonInvalidInput, ReasonLimitExceeded, ReasonInternalContract,
-		ReasonProtocolPass, ReasonProtocolFail, ReasonProtocolPermerror, ReasonProtocolTemperror,
+		ReasonProtocolPass, ReasonProtocolLocalPass, ReasonProtocolFail, ReasonProtocolPermerror, ReasonProtocolTemperror,
 		ReasonPermissiveOverride, ReasonTestingModeObserve,
 		ReasonFeedbackRequested, ReasonFeedbackRelaySelected,
 		ReasonFeedHereInert, ReasonExplodedReported,
@@ -190,7 +193,7 @@ func (r PolicyReason) Known() bool {
 // severityForReason returns the frozen severity paired with one known reason.
 func severityForReason(reason PolicyReason) FindingSeverity {
 	switch reason {
-	case ReasonProtocolPass,
+	case ReasonProtocolPass, ReasonProtocolLocalPass,
 		ReasonFeedbackRequested, ReasonFeedbackRelaySelected, ReasonFeedHereInert, ReasonExplodedReported,
 		ReasonReceivedDSNOuterPolicy, ReasonReceivedDSNEmbeddedAbsent, ReasonReceivedDSNNotLocal, ReasonReceivedDSNLinked:
 		return SeverityInfo

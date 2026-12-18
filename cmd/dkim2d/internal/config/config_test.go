@@ -749,7 +749,7 @@ func TestBackendMatrixExhaustivelyChecksPresence(t *testing.T) {
 		for _, path := range []string{
 			pathReplayBackend, pathReplayRetention, pathReplayMaxEntries,
 			pathReplayMaxWaiters, pathReplayPruneBudget,
-			pathReplayMaxInFlight, pathReplayMaxAdmission, pathReplayCountDirect,
+			pathReplayMaxInFlight, pathReplayMaxAdmission, pathReplayBridge, pathReplayCountDirect,
 			pathRedisMode, pathRedisAuthPasswordFile,
 			pathRedisDatabaseNumber, pathRedisKeyPrefix, pathRedisProtocol,
 			pathRedisTLSEnabled, pathRedisTLSCAFile, pathRedisTLSServerName,

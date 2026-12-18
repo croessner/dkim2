@@ -61,11 +61,11 @@ func newKeyCommand(stdout io.Writer) (*cobra.Command, error) {
 		},
 	}
 	flags := generate.Flags()
-	flags.StringVar(&options.algorithm, "algorithm", "", "rsa-sha256, ed25519-sha256, or mldsa44")
+	flags.StringVar(&options.algorithm, "algorithm", "", "rsa-sha256, ed25519-sha256, nistp384-sha384, or mldsa44")
 	flags.StringVar(&options.domain, "domain", "", "signing domain of the DNS key record")
 	flags.StringVar(&options.selector, "selector", "", "selector of the DNS key record")
 	flags.StringVar(&options.privateKey, "private-key", "", "absolute path of the new owner-only PKCS#8 PEM file")
-	flags.IntVar(&options.rsaBits, "rsa-bits", defaultKeyRSABits, "RSA modulus size: 2048, 3072, or 4096")
+	flags.IntVar(&options.rsaBits, "rsa-bits", defaultKeyRSABits, "RSA modulus size: 3072, or 4096")
 	flags.Uint64Var(&options.ttl, "ttl", defaultKeyDNSTTL, "TTL of the printed DNS record in seconds")
 	flags.BoolVar(&options.machine, "machine", false, "emit one JSON document")
 	for _, name := range []string{"algorithm", "domain", "selector", "private-key"} {
@@ -88,7 +88,7 @@ func runKeyGenerate(ctx context.Context, stdout io.Writer, options keyGenerateOp
 	if err != nil || stdout == nil || options.ttl == 0 || options.ttl > 604800 ||
 		!filepath.IsAbs(options.privateKey) || filepath.Clean(options.privateKey) != options.privateKey ||
 		provider.ValidateDomainSelector(options.domain, options.selector, algorithm) != nil ||
-		(algorithm == provider.AlgorithmRSASHA256 && options.rsaBits != 2048 && options.rsaBits != 3072 && options.rsaBits != 4096) {
+		(algorithm == provider.AlgorithmRSASHA256 && options.rsaBits != 3072 && options.rsaBits != 4096) {
 		return errCommandShape
 	}
 	generated, err := signingstore.WriteGeneratedKeyFile(options.privateKey, algorithm, options.rsaBits)

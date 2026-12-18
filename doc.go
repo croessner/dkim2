@@ -1,5 +1,5 @@
 // Package dkim2 provides verification and signing for
-// draft-ietf-dkim-dkim2-spec-09.
+// draft-ietf-dkim-dkim2-spec-11.
 //
 // A Verifier requires an injected PublicKeyProvider. VerifyRequest owns cloned
 // raw RFC 5322 bytes; those bytes are the sole authority for message and DKIM2
@@ -48,7 +48,7 @@
 // when explicitly typed temporary; otherwise it is a provider contract error.
 //
 // NewDNSPublicKeyProvider constructs the DNS-backed provider for the tested
-// draft-ietf-dkim-dkim2-dns-03 behavior baseline. The move from DNS-02 made
+// draft-ietf-dkim-dkim2-dns-04 behavior baseline. The move from DNS-02 made
 // key-record parsing stricter: a p= value must carry its terminal Base64
 // padding. The provider derives an absolute
 // <selector>._domainkey.<signing-domain>. owner from signed values, so transports
@@ -60,7 +60,7 @@
 // provider cache. TTL-aware injected transports may enable bounded positive,
 // authoritative-negative, and stable-error caching.
 //
-// Draft-09 Sections 7.1 item 3 and 11.1 also make a From header field
+// Draft-11 Sections 7.1 item 3 and 11.1 also make a From header field
 // Authentic when d= is a subdomain of the From domain, unless the From domain
 // publishes a Section 3.8 Domain Policy Record with f=strict at
 // _domainkey.<domain>. NewVerifier and NewSigner therefore require an explicit
@@ -73,18 +73,18 @@
 // only and never query a Domain Policy Record.
 //
 // DNS key records use PKCS#1 RSAPublicKey DER for RSA, exactly 32 raw bytes
-// for Ed25519, and exactly the 1312-octet raw FIPS 204 public key for the
-// Draft-09 Section 3.4 post-quantum mldsa44 algorithm, which DNS-03 Section
+// for Ed25519, a 97-byte uncompressed point for P-384, and exactly the 1312-octet raw FIPS 204 public key for the
+// Draft-11 Section 3.5 post-quantum mldsa44 algorithm, which DNS-04 Section
 // 4.2 defines as the k=mldsa44 key type. The Draft-07
 // mldsa44-ed25519-sha512 composite is no longer defined: such signature sets
 // are ignored as unsupported algorithms and k=mldsa44-ed25519-sha512 records
 // are unsupported key types, exactly like any other unknown token. Empty p= is
 // revoked. Non-empty p= must carry the terminal Base64 padding and the
-// canonical zero pad bits that DNS-03 Section 2.3 requires; a value that
+// canonical zero pad bits that DNS-04 Section 2.3 requires; a value that
 // omits needed "=" characters is a malformed record. The parser recognizes
-// lowercase k= as the DNS-03 grammar requires. The active DKIM2
+// lowercase k= as the DNS-04 grammar requires. The active DKIM2
 // signature grammar exposes no q= option; DNS TXT is the only lookup binding.
-// DNS-03 Section 4 deprecates the h=, n=, s=, and t= tags and DKIM2 ignores
+// DNS-04 Section 4 deprecates the h=, n=, s=, and t= tags and DKIM2 ignores
 // them: t= is validated only by the generic tag-list rules, so DNS key
 // records never yield testing or strict-identity semantics. DNSSECStatus is bounded
 // transport diagnostic metadata and never changes key acceptance, cache
@@ -144,7 +144,7 @@
 // bounded versioned JSON, publishes complete snapshots atomically, and stops
 // serving after a failed reload until explicit recovery.
 //
-// Verifier.EvaluateReceivedDSN exposes the read-only Draft-09 Section 16.4
+// Verifier.EvaluateReceivedDSN exposes the read-only Draft-11 Section 16.4
 // evaluation of an inbound DKIM2-signed delivery-status notification after the
 // caller verified the outer message as an ordinary message with the same
 // verifier. It takes the exact outer bytes, the observed null reverse path and
@@ -170,7 +170,7 @@
 // state other than PASS keeps the outer policy unchanged.
 //
 // Signer.RebuildDSNForPropagation and Signer.SignPropagatedDSN implement
-// Draft-09 Section 16.3 propagation of a received DSN to the previous hop.
+// Draft-11 Section 16.3 propagation of a received DSN to the previous hop.
 // The signer re-runs the received-DSN evaluation on the exact request bytes
 // with the mandatory tenant-bound LocalAuthority, and only an eligible
 // evaluation is rebuilt: the local hop run's DKIM2-Signature fields and every

@@ -1,8 +1,8 @@
 # DKIM2 Reference Implementation
 
 This repository contains an actively developed Go reference implementation of
-DKIM2 based on `draft-ietf-dkim-dkim2-spec-09` with the DNS companion
-`draft-ietf-dkim-dkim2-dns-03`. The migration from Draft-08 is recorded in
+DKIM2 based on `draft-ietf-dkim-dkim2-spec-11` with the DNS companion
+`draft-ietf-dkim-dkim2-dns-04`. See [the current migration guide](docs/specs/draft-11-migration-disposition.md). The historical migration from Draft-08 is recorded in
 `docs/specs/draft-09-migration-disposition.md`; the operator upgrade steps are
 in `docs/operator/draft-09-migration.md`. The migration from DNS-02 is
 recorded in `docs/specs/dns-03-migration-disposition.md`, with operator notes
@@ -206,7 +206,7 @@ The preview's public API, compatibility, issue, and limitation entry point is
 
 The source-linked Exim adapter, packaging validators, operations guide, and
 five-row qualification runner are implemented. Its current capability is
-`unqualified_draft09`: the historical Draft-04 matrix passed all five supported
+`unqualified_draft11`: the historical Draft-04 matrix passed all five supported
 rows with 43 cases per row, but that candidate-bound evidence is not relabeled
 or imported for Draft-09. Portable and full Draft-09 conformance omit Exim
 execution and reject an evidence root until a fresh, separately authorized
@@ -230,15 +230,12 @@ private-key handles, deterministic Draft-09 fields, final message reparsing,
 custody checks, and cryptographic self-verification. Out-of-band outputs
 remain closed until their exact route-bound release.
 
-Verification implements the Draft-09 algorithms `rsa-sha256`,
-`ed25519-sha256`, and pure ML-DSA-44 (`mldsa44`, DNS `k=mldsa44`), and
-evaluates Message-Instance `h=` and DKIM2-Signature `s=` values as
-`hash-all`/`sig-all` (`,`) and `hash-any`/`sig-any` (`|`) groups. PASS means
-a Fully Verified DKIM2 Message; FAIL means verification completed and the
-message is not Fully Verified. A signing profile holds up to three
-credentials and signs as `rsa,ed25519 | mldsa44`, so verifiers without ML-DSA
-still pass through the classical group. RSA signing keys need at least 2048
-bits. Delivery-status notifications are signed only under a local domain that
+Verification implements RSA-SHA256, Ed25519-SHA256, P-384-SHA384 and
+pure ML-DSA-44. Profiles support four distinct credentials. Signing joins
+classical sets with commas and places ML-DSA-44 after a pipe as an
+alternative. RSA signing requires at least 3072 bits. PASS requires full
+verification. LOCALPASS requires explicit acceptance of Null Recipes and
+does not authorize transit signing or replay processing. Delivery-status notifications are signed only under a local domain that
 relaxed-matches an `rt=` recipient of the reported message (Draft-09 Section
 16.2), otherwise they leave unsigned with an explicit reason.
 

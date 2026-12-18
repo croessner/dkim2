@@ -35,10 +35,10 @@ func TestInteropInfoSigningAndRevision(t *testing.T) {
 			t.Fatalf("field count = %d, want %d", len(fields), wantCount)
 		}
 		if enabled {
-			if interopBehaviorDate != "2026-12-16" {
+			if interopBehaviorDate != "2026-12-18" {
 				t.Fatalf("behavior date = %q; bump it together with this pin", interopBehaviorDate)
 			}
-			want := "X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-09;\r\n\trepo=github.com/croessner/dkim2; date=" + interopBehaviorDate + "; sw=dkim2d;\r\n\taction=sign d=origin.example.test a=rsa-sha256,ed25519-sha256;\r\n"
+			want := "X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-11;\r\n\trepo=github.com/croessner/dkim2; date=" + interopBehaviorDate + "; sw=dkim2d;\r\n\taction=sign d=origin.example.test a=rsa-sha256,ed25519-sha256;\r\n"
 			if string(fields[len(fields)-1].Bytes()) != want {
 				t.Fatal("unexpected interop header")
 			}

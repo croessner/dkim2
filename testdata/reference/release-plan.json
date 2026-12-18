@@ -26,7 +26,7 @@
     "credentials_allowed": false
   },
   "capabilities": {
-    "exim": "unqualified_draft09",
+    "exim": "unqualified_draft11",
     "ldap_sql_migration": "implemented"
   }
 }

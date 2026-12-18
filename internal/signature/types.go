@@ -17,6 +17,8 @@ const (
 	AlgorithmRSASHA256 Algorithm = "rsa-sha256"
 	// AlgorithmEd25519SHA256 is the baseline Ed25519 signature algorithm name.
 	AlgorithmEd25519SHA256 Algorithm = "ed25519-sha256"
+	// AlgorithmNISTP384SHA384 identifies ECDSA over SHA-384 on P-384.
+	AlgorithmNISTP384SHA384 Algorithm = "nistp384-sha384"
 	// AlgorithmMLDSA44 is the Draft-09 Section 3.4 pure ML-DSA-44 signature
 	// algorithm name.
 	AlgorithmMLDSA44 Algorithm = "mldsa44"
@@ -30,7 +32,7 @@ type Algorithm string
 // The Draft-07 composite mldsa44-ed25519-sha512 that Draft-08 removed stays
 // an unknown, unsupported algorithm.
 func (a Algorithm) Known() bool {
-	return a == AlgorithmRSASHA256 || a == AlgorithmEd25519SHA256 || a == AlgorithmMLDSA44
+	return a == AlgorithmRSASHA256 || a == AlgorithmEd25519SHA256 || a == AlgorithmNISTP384SHA384 || a == AlgorithmMLDSA44
 }
 
 // Signable reports whether this implementation can create signatures with
@@ -42,7 +44,7 @@ func (a Algorithm) Signable() bool {
 
 // signingAlgorithmOrder is the single canonical order of signature sets a
 // signer emits and of credentials in a signing profile.
-var signingAlgorithmOrder = [...]Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmMLDSA44}
+var signingAlgorithmOrder = [...]Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmNISTP384SHA384, AlgorithmMLDSA44}
 
 // SigningAlgorithmOrder returns a detached copy of the canonical signing order:
 // rsa-sha256, ed25519-sha256, then mldsa44.

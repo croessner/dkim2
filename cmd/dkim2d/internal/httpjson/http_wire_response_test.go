@@ -79,7 +79,7 @@ func TestPreMarshaledStatusResponseFreezesExactTagHeadAnd304Shapes(t *testing.T)
 	t.Parallel()
 	value := generated.HealthResponse{
 		ApiVersion: generated.V1,
-		Draft:      generated.DraftIetfDkimDkim2Spec09,
+		Draft:      generated.DraftIetfDkimDkim2Spec11,
 		Status:     generated.Alive,
 	}
 	get, err := newStatusResponse(value, false, "Sat, 25 Jul 2026 08:00:00 GMT", true)
@@ -164,7 +164,7 @@ func TestPreMarshaledErrorResponseFreezesClosedBodyAndHeaders(t *testing.T) {
 		recorder.Header().Get("Date") != "" {
 		t.Fatal("503 response headers differ")
 	}
-	const want = `{"api_version":"v1","category":"availability","code":"service_overloaded","draft":"draft-ietf-dkim-dkim2-spec-09"}`
+	const want = `{"api_version":"v1","category":"availability","code":"service_overloaded","draft":"draft-ietf-dkim-dkim2-spec-11"}`
 	if recorder.Body.String() != want {
 		t.Fatalf("503 body = %q, want %q", recorder.Body.String(), want)
 	}
@@ -230,7 +230,7 @@ func TestPreMarshaledResponseRejectsForgedStatusCodeCategoryCrossProducts(t *tes
 	}
 	if _, err := newStatusResponse(generated.HealthResponse{
 		ApiVersion: generated.V1,
-		Draft:      generated.DraftIetfDkimDkim2Spec09,
+		Draft:      generated.DraftIetfDkimDkim2Spec11,
 		Status:     "forged",
 	}, false, "", false); err == nil {
 		t.Fatal("forged status DTO was accepted")
@@ -303,7 +303,7 @@ func validWireProcessResponse() generated.ProcessResponse {
 			State:         generated.PASS,
 		},
 		Disposition: generated.DispositionAccept,
-		Draft:       generated.DraftIetfDkimDkim2Spec09,
+		Draft:       generated.DraftIetfDkimDkim2Spec11,
 		Verification: generated.VerificationResult{
 			Checks: []generated.VerificationCheck{{
 				Class:  generated.VerificationCheckClassProtocol,
@@ -319,7 +319,7 @@ func validWireProcessResponse() generated.ProcessResponse {
 			Target:               &generated.VerificationTarget{Sequence: "1", Instance: "1"},
 		},
 		VerifierProjection: &generated.VerifierProjection{
-			Schema: generated.Dkim2VerifierProjectionV1, Draft: generated.DraftIetfDkimDkim2Spec09,
+			Schema: generated.Dkim2VerifierProjectionV1, Draft: generated.DraftIetfDkimDkim2Spec11,
 			BindingAlgorithm: generated.Sha256, Binding: make([]byte, 32),
 			Hops: []generated.VerifierHop{{
 				Sequence: "1", MessageInstance: "1", HopBinding: make([]byte, 32), SignerDomain: testExampleDomain,
@@ -351,7 +351,7 @@ func TestPreMarshaledResponseBuildersRejectForgedMetadata(t *testing.T) {
 	t.Parallel()
 	health := generated.HealthResponse{
 		ApiVersion: generated.V1,
-		Draft:      generated.DraftIetfDkimDkim2Spec09,
+		Draft:      generated.DraftIetfDkimDkim2Spec11,
 		Status:     generated.Alive,
 	}
 	if _, err := newStatusResponse(health, false, "forged\r\nX-Leak: value", true); err == nil {
@@ -396,5 +396,43 @@ func TestPreMarshaledResponseBuildersRejectForgedMetadata(t *testing.T) {
 	}
 	if _, err := selected.withAllow("GET, HEAD"); err == nil {
 		t.Fatal("Allow was attached to a non-405 response")
+	}
+}
+
+// TestLocalPassPolicyCoherence rejects a local-only reason hidden inside full verification.
+func TestLocalPassPolicyCoherence(t *testing.T) {
+	value := validWireProcessResponse()
+	value.Policy.PrimaryReason = generated.ProtocolLocalpass
+	if validProcessResponse(value) {
+		t.Error("PASS accepted a LOCALPASS primary reason")
+	}
+	value = validWireProcessResponse()
+	value.Policy.Findings = append(value.Policy.Findings, generated.PolicyFinding{Reason: generated.ProtocolLocalpass, Severity: generated.Info})
+	if validProcessResponse(value) {
+		t.Error("PASS accepted a hidden LOCALPASS finding")
+	}
+	value = validWireProcessResponse()
+	value.Verification.State = generated.LOCALPASS
+	value.Authentication.State = generated.LOCALPASS
+	value.Verification.HistoricalContent = generated.VerificationResultHistoricalContentPartial
+	value.VerifierProjection = nil
+	value.Actions = nil
+	value.Replay.Class = generated.NotChecked
+	value.Policy.PrimaryReason = generated.ProtocolLocalpass
+	value.Policy.Findings[0].Reason = generated.ProtocolLocalpass
+	if !validProcessResponse(value) {
+		t.Error("coherent LOCALPASS rejected")
+	}
+	value.Policy.Mode = generated.Testing
+	value.Policy.PrimaryReason = generated.TestingModeObserve
+	value.Policy.Verdict = generated.PolicyResultVerdictContinue
+	value.Disposition = generated.DispositionContinue
+	value.Policy.Findings = append(value.Policy.Findings, generated.PolicyFinding{Reason: generated.TestingModeObserve, Severity: generated.Warning})
+	if !validProcessResponse(value) {
+		t.Error("testing LOCALPASS rejected")
+	}
+	value.Policy.Findings[0].Reason = generated.ProtocolPass
+	if validProcessResponse(value) {
+		t.Error("testing concealed a contradictory PASS finding")
 	}
 }

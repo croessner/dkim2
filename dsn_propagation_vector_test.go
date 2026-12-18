@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	dsnPropagationVectorPath      = "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/dsn-propagation-golden.json"
+	dsnPropagationVectorPath      = "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/dsn-propagation-golden.json"
 	dsnPropagationVectorWriteFlag = "DKIM2_WRITE_DSN_PROPAGATION_VECTORS"
 )
 

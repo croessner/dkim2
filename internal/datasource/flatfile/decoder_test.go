@@ -1018,7 +1018,7 @@ func flatfileDocumentWithSecondCredential(
 // flatfileRSASPKI returns deterministic canonical RSA public-key SPKI base64.
 func flatfileRSASPKI(t *testing.T) string {
 	t.Helper()
-	modulus := new(big.Int).Lsh(big.NewInt(1), 2047)
+	modulus := new(big.Int).Lsh(big.NewInt(1), 3071)
 	modulus.Add(modulus, big.NewInt(0x31))
 	der, err := x509.MarshalPKIXPublicKey(&rsa.PublicKey{N: modulus, E: 65537})
 	if err != nil {

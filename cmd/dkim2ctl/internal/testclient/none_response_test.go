@@ -14,7 +14,7 @@ import (
 // daemon returns for a message without any DKIM2 field.
 func noneProcessDocument() generated.ProcessResponse {
 	return generated.ProcessResponse{
-		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec09,
+		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec11,
 		Verification: generated.VerificationResult{
 			State: generated.NONE, PrimaryReason: generated.VerificationReasonNone, Scope: generated.Current,
 			HistoricalContent:    generated.VerificationResultHistoricalContentNotEvaluated,

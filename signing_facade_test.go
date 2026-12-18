@@ -4,20 +4,21 @@ import (
 	"bytes"
 	"context"
 	"crypto"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
-	"crypto/x509"
 	"encoding/base64"
-	"encoding/pem"
+	"sync"
+
 	"fmt"
-	"os"
+
 	"reflect"
 	"slices"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,7 +30,7 @@ import (
 	internalsigning "github.com/croessner/dkim2/internal/signing"
 )
 
-const publicSigningRSAFixture = "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/signing-test-rsa.pem"
+var syntheticSigningKey = sync.OnceValues(func() (*rsa.PrivateKey, error) { return rsa.GenerateKey(rand.Reader, MinSigningRSABits) })
 
 type publicRouteMemoryAuthority struct {
 	value *routeplan.MemoryAuthority
@@ -86,6 +87,7 @@ func (a publicRouteMemoryAuthority) ConsumeRelease(ctx context.Context, query Ro
 }
 
 type publicSigningProvider struct {
+	ecKey   *ecdsa.PrivateKey
 	rsaKey  *rsa.PrivateKey
 	edKey   ed25519.PrivateKey
 	mlKey   *mldsa.PrivateKey
@@ -101,6 +103,8 @@ func (p *publicSigningProvider) LookupPublicKey(_ context.Context, query PublicK
 		return FoundRSAPublicKey(&p.rsaKey.PublicKey), nil
 	case AlgorithmEd25519SHA256:
 		return FoundEd25519PublicKey(p.edKey.Public().(ed25519.PublicKey)), nil
+	case AlgorithmNISTP384SHA384:
+		return FoundP384PublicKey(&p.ecKey.PublicKey), nil
 	case AlgorithmMLDSA44:
 		if p.mlKey == nil {
 			return MissingPublicKey(query.Algorithm()), nil
@@ -126,6 +130,15 @@ func (p *publicSigningProvider) SignDigest(_ context.Context, _ PrivateKeyHandle
 		return NewPrivateKeySignResult(signatureBytes), nil
 	case AlgorithmEd25519SHA256:
 		return NewPrivateKeySignResult(ed25519.Sign(p.edKey, digest[:])), nil
+	case AlgorithmNISTP384SHA384:
+		r, s, err := ecdsa.Sign(rand.Reader, p.ecKey, digest)
+		if err != nil {
+			return PrivateKeySignResult{}, err
+		}
+		raw := make([]byte, 96)
+		r.FillBytes(raw[:48])
+		s.FillBytes(raw[48:])
+		return NewPrivateKeySignResult(raw), nil
 	case AlgorithmMLDSA44:
 		if request.Digest() != nil {
 			return PrivateKeySignResult{}, NewPermanentProviderError()
@@ -233,20 +246,12 @@ func newPublicSigningFixture(t *testing.T) publicSigningFixture {
 	}
 }
 
-// loadPublicSigningRSAKey loads the fixed synthetic key used only by public-facade tests.
+// loadPublicSigningRSAKey loads the process-local synthetic key used only by public-facade tests.
 func loadPublicSigningRSAKey(t *testing.T) *rsa.PrivateKey {
 	t.Helper()
-	input, err := os.ReadFile(publicSigningRSAFixture)
+	key, err := syntheticSigningKey()
 	if err != nil {
-		t.Fatalf("ReadFile(test RSA key) error = %v", err)
-	}
-	block, rest := pem.Decode(input)
-	if block == nil || block.Type != "RSA PRIVATE KEY" || len(rest) != 0 {
-		t.Fatal("test RSA key is not one exact PKCS#1 PEM block")
-	}
-	key, err := x509.ParsePKCS1PrivateKey(block.Bytes)
-	if err != nil || key.Validate() != nil || key.N.BitLen() != 2048 {
-		t.Fatalf("ParsePKCS1PrivateKey(test RSA key) error = %v", err)
+		t.Fatal(err)
 	}
 	return key
 }
@@ -562,6 +567,10 @@ func TestPublicOriginatorSigningAlgorithmsAndImmutableBytes(t *testing.T) {
 	rsaKey := loadPublicSigningRSAKey(t)
 	seed := sha256.Sum256([]byte("dkim2-public-originator-ed25519-test-key"))
 	edKey := ed25519.NewKeyFromSeed(seed[:])
+	ecKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
 	mlSeed := sha256.Sum256([]byte("dkim2-public-originator-mldsa44-test-key"))
 	mlKey, err := mldsa.NewPrivateKey(mldsa.MLDSA44(), mlSeed[:])
 	if err != nil {
@@ -598,6 +607,24 @@ func TestPublicOriginatorSigningAlgorithmsAndImmutableBytes(t *testing.T) {
 			}
 			return NewDualSigningProfile("example.test", rsaCredential, edCredential)
 		}},
+		{name: "nistp384", algorithms: []Algorithm{AlgorithmNISTP384SHA384}, profile: func(h, _ PrivateKeyHandle) (SigningProfile, error) {
+			c, err := NewP384SigningCredential("ec", &ecKey.PublicKey, h)
+			if err != nil {
+				return SigningProfile{}, err
+			}
+			return NewP384SigningProfile("example.test", c)
+		}},
+		{name: "nistp384 or mldsa44", algorithms: []Algorithm{AlgorithmNISTP384SHA384, AlgorithmMLDSA44}, profile: func(h, k PrivateKeyHandle) (SigningProfile, error) {
+			c, err := NewP384SigningCredential("ec", &ecKey.PublicKey, h)
+			if err != nil {
+				return SigningProfile{}, err
+			}
+			pq, err := NewMLDSA44SigningCredential("pq", mlKey.PublicKey(), k)
+			if err != nil {
+				return SigningProfile{}, err
+			}
+			return NewSigningProfile("example.test", pq, c)
+		}},
 		{name: "mldsa44", algorithms: []Algorithm{AlgorithmMLDSA44}, profile: func(_, _ PrivateKeyHandle) (SigningProfile, error) {
 			handle, handleErr := NewPrivateKeyHandle([]byte("ml-key"))
 			if handleErr != nil {
@@ -630,7 +657,7 @@ func TestPublicOriginatorSigningAlgorithmsAndImmutableBytes(t *testing.T) {
 		}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			provider := &publicSigningProvider{rsaKey: rsaKey, edKey: edKey, mlKey: mlKey}
+			provider := &publicSigningProvider{rsaKey: rsaKey, edKey: edKey, ecKey: ecKey, mlKey: mlKey}
 			assertPublicOriginatorSigning(t, provider, raw, testCase.profile, testCase.algorithms)
 		})
 	}
@@ -718,6 +745,9 @@ func assertPublicOriginatorSigning(
 	verified, err := verifier.Verify(t.Context(), NewVerifyRequest(
 		signed.Bytes(), []byte("<alice@example.test>"), [][]byte{[]byte("<bob@example.net>")},
 	))
+	if slices.Contains(algorithms, AlgorithmNISTP384SHA384) {
+		assertAlternativePolicy(t, provider, signed.Bytes(), wantAlternative)
+	}
 	if err != nil || verified.State() != ResultStatePASS {
 		t.Fatalf("Verify(signed) state=%q error=%v", verified.State(), err)
 	}
@@ -899,13 +929,14 @@ func TestPublicExistingSigningDerivesForwarderAndReviser(t *testing.T) {
 	)
 
 	bodyRevised := append(append([]byte(nil), origin...), []byte("additional\r\n")...)
+	bodyRevised = bytes.Replace(bodyRevised, []byte("From: alice@example.test"), []byte("From: relay@example.net"), 1)
 	bodyResult, recovery, err := fixture.facade.SignExisting(
 		context.Background(),
 		NewExistingSigningRequest(
 			capability, bodyRevised, []byte("<relay@example.net>"), [][]byte{[]byte("<carol@next.test>")},
 			fixture.existingTicket(t, capability, bodyRevised, RouteDisclosureSingle),
 			fixture.existingProfile, SigningMetadata{}, SigningTransportFinalNetworkPreDotStuffing,
-			RejectUnavailableBody, RecipeCopyOnly,
+			RejectUnavailableBody, RecipeAllowLiterals,
 		),
 	)
 	if err != nil || recovery.Valid() || !bodyResult.Valid() {
@@ -1755,5 +1786,22 @@ func TestPublicSigningFormattingRedactsSeededProtectedValues(t *testing.T) {
 				t.Fatalf("%T format %s leaked marker: %q", value, format, output)
 			}
 		}
+	}
+}
+
+// assertAlternativePolicy checks per-set policy before the signature group fold.
+func assertAlternativePolicy(t *testing.T, provider *publicSigningProvider, raw []byte, wantAlternative bool) {
+	t.Helper()
+	restricted, err := NewVerifier(provider, WithVerificationClock(func() time.Time { return time.Unix(1_700_000_000, 0) }), WithoutSubdomainFromAuthorization(), WithVerificationAlgorithms(AlgorithmMLDSA44))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := restricted.Verify(t.Context(), NewVerifyRequest(raw, []byte("<alice@example.test>"), [][]byte{[]byte("<bob@example.net>")}))
+	want := ResultStatePERMERROR
+	if wantAlternative {
+		want = ResultStatePASS
+	}
+	if err != nil || got.State() != want {
+		t.Fatalf("algorithm policy = %s want %s err=%v", got.State(), want, err)
 	}
 }

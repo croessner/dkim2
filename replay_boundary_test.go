@@ -295,7 +295,7 @@ func auditReplayPublicAPI(root string, files []parsedReplayFile) replayPublicAPI
 			"NewReplayRetention": true, "DefaultReplayRetention": true,
 			"NewReplayDeriver": true, "NewReplayMemoryStore": true,
 			"NewReplayDisabledStore": true, useReplayStorageKeyFunction: true,
-			"NewAuthenticator": true, "NewDisabledAuthenticator": true, "DirectDeliveryReplayCountingPolicy": true, "WithDirectDeliveryReplayCounting": true,
+			"NewAuthenticator": true, "NewDisabledAuthenticator": true, "DirectDeliveryReplayCountingPolicy": true, "WithDirectDeliveryReplayCounting": true, "WithDraft06ReplayBridge": true,
 			"NewReplayLease": true, "ParseReplayPropagationValue": true,
 			"NewReplayNonce": true, "ReplayFirstSeenValue": true, "ParseReplayFirstSeenValue": true,
 			"ReplayPropagationPendingValue": true,

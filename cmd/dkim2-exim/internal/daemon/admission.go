@@ -81,7 +81,7 @@ func AdmitProcessJSON(body []byte, authservID string) (adapter.Plan, error) {
 // to the authoritative adapter filter plan matrix.
 func admitOperation(value generated.OperationResponse, operation string) (adapter.Plan, error) {
 	if value.ApiVersion != generated.V1 ||
-		value.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		value.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		string(value.Operation) != operation || !value.Operation.Valid() ||
 		!value.Result.Valid() || !value.Disposition.Valid() || value.Actions == nil {
 		return adapter.Plan{}, contractError()
@@ -163,7 +163,7 @@ func validResultDisposition(
 // The report is admitted for accept and for the non-terminal NONE continue.
 func validProcess(value generated.ProcessResponse, authservID string) bool {
 	if value.ApiVersion != generated.V1 ||
-		value.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+		value.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		!value.Disposition.Valid() || value.Actions == nil ||
 		!validAuthentication(value.Authentication) ||
 		!validVerification(value.Verification) || !validPolicy(value.Policy) ||
@@ -233,6 +233,15 @@ func nonePolicyShape(policy generated.PolicyResult) bool {
 
 // validProcessMatrix preserves replay and policy coordinator semantics.
 func validProcessMatrix(value generated.ProcessResponse) bool {
+	if !authresults.LocalPassConsistent(string(value.Verification.State), string(value.Authentication.State),
+		string(value.Policy.Mode), string(value.Policy.Verdict), string(value.Policy.PrimaryReason),
+		value.Verification.PrimaryReason == generated.VerificationReasonNone && value.Authentication.PrimaryReason == generated.AuthenticationResultPrimaryReasonNone,
+		len(value.Policy.Findings), func(i int) (string, string, bool) {
+			f := value.Policy.Findings[i]
+			return string(f.Reason), string(f.Severity), f.Sequence != nil
+		}) {
+		return false
+	}
 	switch value.Replay.Class {
 	case generated.Disabled, generated.FirstSeen, generated.Exploded, generated.NotEligible:
 		return value.Verification.State == generated.PASS &&
@@ -306,9 +315,12 @@ func validSignatureSelector(status generated.SignatureSetResultStatus, reason ge
 }
 
 func verificationCoverageCoherent(state generated.VerificationState, scope generated.VerificationResultScope, content generated.VerificationResultHistoricalContent, signatures generated.VerificationResultHistoricalSignatures) bool {
+	if state == generated.LOCALPASS {
+		return scope == generated.Chain && content == generated.VerificationResultHistoricalContentPartial && signatures == generated.VerificationResultHistoricalSignaturesComplete
+	}
 	if state == generated.PASS {
 		return scope == generated.Chain &&
-			(content == generated.VerificationResultHistoricalContentComplete || content == generated.VerificationResultHistoricalContentPartial) &&
+			content == generated.VerificationResultHistoricalContentComplete &&
 			signatures == generated.VerificationResultHistoricalSignaturesComplete
 	}
 	return scope == generated.Current && content == generated.VerificationResultHistoricalContentNotEvaluated && signatures == generated.VerificationResultHistoricalSignaturesNotEvaluated
@@ -530,6 +542,8 @@ func consumeJSON(decoder *json.Decoder, depth int) bool {
 // including the Draft-09 NONE state.
 func verificationResult(value generated.VerificationState) (adapter.Result, bool) {
 	switch value {
+	case generated.LOCALPASS:
+		return adapter.ResultLocalPass, true
 	case generated.PASS:
 		return adapter.ResultPass, true
 	case generated.FAIL:

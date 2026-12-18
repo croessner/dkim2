@@ -10,7 +10,7 @@ import (
 	"github.com/croessner/dkim2/internal/rawmsg"
 )
 
-const recipeApplicationDraftBaseline = "draft-ietf-dkim-dkim2-spec-09"
+const recipeApplicationDraftBaseline = "draft-ietf-dkim-dkim2-spec-11"
 
 type recipeGoldenFixture struct {
 	Draft string             `json:"draft"`
@@ -75,7 +75,7 @@ func TestGoldenRecipeApplicationDraft09(t *testing.T) {
 func loadRecipeGoldenFixture(t *testing.T) recipeGoldenFixture {
 	t.Helper()
 
-	const path = "testdata/golden/recipe-application-draft-ietf-dkim-dkim2-spec-09.json"
+	const path = "testdata/golden/recipe-application-draft-ietf-dkim-dkim2-spec-11.json"
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("ReadFile(%q) error = %v", path, err)

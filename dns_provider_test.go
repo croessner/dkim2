@@ -3,7 +3,10 @@ package dkim2
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/base64"
@@ -19,6 +22,15 @@ import (
 // result states, including the DNS-03 Section 2.3 rule that a p= value
 // without its terminal Base64 padding is an invalid key record.
 func TestDNSPublicKeyProviderMapsResolverOutcomes(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := key.PublicKey.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ec := base64.StdEncoding.EncodeToString(raw)
 	edKey := base64.StdEncoding.EncodeToString(make([]byte, ed25519.PublicKeySize))
 	tests := []struct {
 		name      string
@@ -26,6 +38,8 @@ func TestDNSPublicKeyProviderMapsResolverOutcomes(t *testing.T) {
 		algorithm Algorithm
 		status    PublicKeyStatus
 	}{
+		{name: "P384", lookup: mustPublicFoundLookup(t, []byte("v=DKIM1; k=nistp384; p="+ec)), algorithm: AlgorithmNISTP384SHA384, status: PublicKeyStatusFound},
+		{name: "P384 off curve", lookup: mustPublicFoundLookup(t, []byte("v=DKIM1; k=nistp384; p="+base64.StdEncoding.EncodeToString(append([]byte{4}, make([]byte, 96)...)))), algorithm: AlgorithmNISTP384SHA384, status: PublicKeyStatusInvalid},
 		{name: "missing", lookup: mustPublicAbsentLookup(t), algorithm: AlgorithmRSASHA256, status: PublicKeyStatusMissing},
 		{name: testNameAmbiguous, lookup: mustPublicAmbiguousLookup(t), algorithm: AlgorithmRSASHA256, status: PublicKeyStatusAmbiguous},
 		{name: testNameInvalid, lookup: mustPublicFoundLookup(t, []byte("v=DKIM1; p=%%%")), algorithm: AlgorithmRSASHA256, status: PublicKeyStatusInvalid},

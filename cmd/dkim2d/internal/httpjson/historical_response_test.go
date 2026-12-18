@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -54,7 +55,7 @@ func TestStrictHandlerReturnsMultiInstanceTestingContinue(t *testing.T) {
 	)))
 	t.Cleanup(server.Close)
 
-	body := `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09",` +
+	body := `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-11",` +
 		`"message":{"raw_rfc5322_base64":"` + base64.StdEncoding.EncodeToString(raw) +
 		`","fidelity":"milter_reconstructed_crlf"},` +
 		`"smtp":{"mail_from":"<sender@example.test>","rcpt_to":["<rcpt@example.test>"]},` +
@@ -109,8 +110,8 @@ func assertHistoricalVerifierProjection(t *testing.T, projection *generated.Veri
 	hop := projection.Hops[0]
 	if hop.Sequence != "1" || hop.MessageInstance != "2" || hop.SignerDomain != testExampleDomain ||
 		hop.RecipeMode != generated.Applied || hop.RecipeBodyMode != generated.VerifierHopRecipeBodyModeSteps ||
-		len(hop.ChangeClasses) != 1 || hop.ChangeClasses[0] != generated.BodyRewrite ||
-		hop.ChangeCount != 1 || hop.AffectedHeaderCount != 0 || len(hop.HopBinding) != 32 || len(hop.RecipeDigest) != 32 {
+		len(hop.ChangeClasses) != 2 || !slices.Contains(hop.ChangeClasses, generated.BodyRewrite) || !slices.Contains(hop.ChangeClasses, generated.HeaderRewrite) ||
+		hop.ChangeCount != 2 || hop.AffectedHeaderCount != 1 || len(hop.HopBinding) != 32 || len(hop.RecipeDigest) != 32 {
 		t.Fatal("historical HTTP response omitted or widened verifier Recipe evidence")
 	}
 }
@@ -166,7 +167,7 @@ func signedMultiInstanceResponseMessage(t testing.TB, timestamp int64) ([]byte, 
 	if err != nil {
 		t.Fatal("historical current message parse failed")
 	}
-	previous, err := rawmsg.Parse([]byte("From: sender@example.test\r\nSubject: current history\r\n\r\n"))
+	previous, err := rawmsg.Parse([]byte("From: prior@example.test\r\nSubject: current history\r\n\r\n"))
 	if err != nil {
 		t.Fatal("historical previous message parse failed")
 	}
@@ -185,7 +186,7 @@ func signedMultiInstanceResponseMessage(t testing.TB, timestamp int64) ([]byte, 
 		return "From: sender@example.test\r\nSubject: current history\r\n" +
 			"Message-Instance: m=1; h=sha256:" + previousHeaderDigest.Base64() + ":" + previousBodyDigest.Base64() + ";\r\n" +
 			"Message-Instance: m=2; h=sha256:" + currentHeaderDigest.Base64() + ":" + currentBodyDigest.Base64() +
-			"; r=" + base64.StdEncoding.EncodeToString([]byte(`{"b":[]}`)) + ";\r\n" +
+			"; r=" + base64.StdEncoding.EncodeToString([]byte(`{"h":{"from":[{"d":["prior@example.test"]}]},"b":[]}`)) + ";\r\n" +
 			"DKIM2-Signature: i=1; m=2; t=" + strconv.FormatInt(timestamp, 10) +
 			"; mf=PHNlbmRlckBleGFtcGxlLnRlc3Q+; rt=PHJjcHRAZXhhbXBsZS50ZXN0Pg==; d=example.test; s=selector.test:rsa-sha256:" + signature +
 			";\r\n\r\nbody line\r\n"

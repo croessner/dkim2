@@ -34,7 +34,7 @@ const (
 
 // TestDraft09Identity freezes the active message draft across code and manifest evidence.
 func TestDraft09Identity(t *testing.T) {
-	const draft09 = "draft-ietf-dkim-dkim2-spec-09"
+	const draft09 = "draft-ietf-dkim-dkim2-spec-11"
 	if MessageDraft != draft09 {
 		t.Fatalf("MessageDraft = %q, want %q", MessageDraft, draft09)
 	}
@@ -122,7 +122,7 @@ func TestDraft09MigrationCaseAuthorities(t *testing.T) {
 
 // TestUnqualifiedDraft09RejectsEximEvidence freezes the evidence-free Draft-09 capability state.
 func TestUnqualifiedDraft09RejectsEximEvidence(t *testing.T) {
-	const unqualifiedDraft09 = "unqualified_draft09"
+	const unqualifiedDraft09 = "unqualified_draft11"
 	root := filepath.Clean(filepath.Join("..", "..", ".."))
 	manifest, _, err := LoadManifest(root, "testdata/conformance/manifest.json")
 	if err != nil {
@@ -249,10 +249,10 @@ func TestCaseRejectsNestedUnknownAndMultipleOperations(t *testing.T) {
 	base := `{
 	  "schema":"dkim2.conformance-case.v1",
 	  "case_id":"closed-case",
-	  "message_draft":"draft-ietf-dkim-dkim2-spec-09",
-	  "dns_draft":"draft-ietf-dkim-dkim2-dns-03",
+	  "message_draft":"draft-ietf-dkim-dkim2-spec-11",
+	  "dns_draft":"draft-ietf-dkim-dkim2-dns-04",
 	  "class":"draft_normative",
-	  "authority":["draft-ietf-dkim-dkim2-spec-09 Section 4"],
+	  "authority":["draft-ietf-dkim-dkim2-spec-11 Section 4"],
 	  "provenance":"manual_derivation",
 	  "verify":{"input":{"message_b64":"","reverse_path_b64":"","forward_paths_b64":[]%s},"expected":{"code":"pass","state":"pass"}}%s
 	}`
@@ -610,7 +610,7 @@ func testManifest(artifacts ...Artifact) Manifest {
 		Capabilities: map[string]string{
 			capLibrary: supportedCapability, capDaemon: supportedCapability,
 			capMilter: partialCapability, capPostfix: partialLinuxCapability,
-			capExim: EximUnqualifiedDraft09,
+			capExim: EximUnqualifiedDraft11,
 		},
 		Artifacts: artifacts, Cases: cases,
 	}
@@ -643,7 +643,7 @@ func runGit(t *testing.T, root string, arguments ...string) string {
 func TestReportJSONIsDeterministic(t *testing.T) {
 	report := Report{
 		Schema: ReportSchema, MessageDraft: MessageDraft, DNSDraft: DNSDraft,
-		Capabilities: map[string]string{"exim": EximUnqualifiedDraft09},
+		Capabilities: map[string]string{"exim": EximUnqualifiedDraft11},
 	}
 	first, err := json.Marshal(report)
 	if err != nil {
@@ -663,7 +663,7 @@ func TestHumanReportGolden(t *testing.T) {
 		Capabilities: map[string]string{
 			capLibrary: supportedCapability, capDaemon: supportedCapability,
 			capMilter: partialCapability, capPostfix: partialLinuxCapability,
-			capExim: EximUnqualifiedDraft09,
+			capExim: EximUnqualifiedDraft11,
 		},
 		Artifacts: []Artifact{{ID: verifyArtifactID, SHA256: strings.Repeat("6", 64)}},
 		Cases: []ManifestCase{

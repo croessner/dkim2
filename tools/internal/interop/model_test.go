@@ -12,7 +12,7 @@ const testDigest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab
 
 // TestDraft09Identity freezes interoperability registry admission to the current message draft.
 func TestDraft09Identity(t *testing.T) {
-	const draft09 = "draft-ietf-dkim-dkim2-spec-09"
+	const draft09 = "draft-ietf-dkim-dkim2-spec-11"
 	if MessageDraft != draft09 {
 		t.Fatalf("MessageDraft = %q, want %q", MessageDraft, draft09)
 	}

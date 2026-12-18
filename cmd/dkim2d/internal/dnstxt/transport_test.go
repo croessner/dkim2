@@ -234,3 +234,20 @@ func mustTransport(t *testing.T, udp, tcp messageExchanger) *Transport {
 	}
 	return transport
 }
+
+// TestDirectTCP proves large keys and TCP-only mode never send a UDP query.
+func TestDirectTCP(t *testing.T) {
+	udp := exchangeFunc(func(context.Context, *dns.Msg, string) (*dns.Msg, time.Duration, error) {
+		t.Fatal("unexpected UDP")
+		return nil, 0, nil
+	})
+	tcp := fixedResponse(func(q *dns.Msg) *dns.Msg { return new(dns.Msg).SetReply(q) })
+	transport := mustTransport(t, udp, tcp)
+	if _, err := transport.LookupKeyTXT(t.Context(), testKeyOwner, dkim2.AlgorithmMLDSA44); err != nil {
+		t.Fatal(err)
+	}
+	transport.state.tcpOnly = true
+	if _, err := transport.LookupTXT(t.Context(), testKeyOwner); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -414,7 +414,7 @@ dns:
 // writeTestCA writes one syntactically valid protected CA bundle.
 func writeTestCA(t *testing.T, path string) {
 	t.Helper()
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	key, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal("generate test CA key")
 	}

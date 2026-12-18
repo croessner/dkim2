@@ -27,7 +27,7 @@ func DefaultKeyPolicy() KeyPolicy {
 
 // Validate rejects unapproved RSA modulus or exponent choices.
 func (p KeyPolicy) Validate() error {
-	if (p.RSAModulusBits != 2048 && p.RSAModulusBits != 3072 && p.RSAModulusBits != 4096) ||
+	if (p.RSAModulusBits != 3072 && p.RSAModulusBits != 4096) ||
 		p.RSAExponent != approvedRSAExponent {
 		return newError(CodeInvalidLimits)
 	}

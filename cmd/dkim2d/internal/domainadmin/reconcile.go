@@ -118,6 +118,7 @@ type StatusResult struct {
 	CredentialCount           uint32
 	RSACredentialCount        uint32
 	Ed25519CredentialCount    uint32
+	P384CredentialCount       uint32
 	MLDSA44CredentialCount    uint32
 	PlanComplete              bool
 	ReceiptPresent            bool
@@ -183,6 +184,7 @@ func ObserveStatus(
 		CurrentGenerationKnown: true,
 		CandidateGeneration:    facts.candidate, CredentialCount: facts.credentials,
 		RSACredentialCount: facts.rsa, Ed25519CredentialCount: facts.ed25519,
+		P384CredentialCount:    facts.p384,
 		MLDSA44CredentialCount: facts.mldsa44,
 		PlanComplete:           true,
 	}, nil

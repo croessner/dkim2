@@ -8,7 +8,7 @@ import (
 )
 
 // DNSDraftIdentifier records the active DNS key-record behavior baseline.
-const DNSDraftIdentifier = "draft-ietf-dkim-dkim2-dns-03"
+const DNSDraftIdentifier = "draft-ietf-dkim-dkim2-dns-04"
 
 // dnsRecordTags lists recognized DNS-03 key-record tags. The deprecated t= tag
 // (DNS-03 Sections 4 and 4.7) is intentionally absent: it is scanned under
@@ -21,6 +21,8 @@ type KeyType string
 const (
 	// KeyTypeRSA identifies RSA public-key data as PKCS#1 or SubjectPublicKeyInfo DER.
 	KeyTypeRSA KeyType = "rsa"
+	// KeyTypeNISTP384 identifies uncompressed P-384 points.
+	KeyTypeNISTP384 KeyType = "nistp384"
 	// KeyTypeEd25519 identifies raw Ed25519 public-key data.
 	KeyTypeEd25519 KeyType = "ed25519"
 	// KeyTypeMLDSA44 identifies the raw 1312-octet FIPS 204 ML-DSA-44
@@ -34,7 +36,7 @@ const (
 // Known reports whether the key type belongs to the closed parser vocabulary.
 func (k KeyType) Known() bool {
 	switch k {
-	case KeyTypeRSA, KeyTypeEd25519, KeyTypeMLDSA44, KeyTypeUnsupported:
+	case KeyTypeRSA, KeyTypeEd25519, KeyTypeNISTP384, KeyTypeMLDSA44, KeyTypeUnsupported:
 		return true
 	default:
 		return false
@@ -91,7 +93,7 @@ func (r Record) Valid() bool {
 	}
 	switch r.status {
 	case RecordStatusKeyData:
-		return (r.keyType == KeyTypeRSA || r.keyType == KeyTypeEd25519 || r.keyType == KeyTypeMLDSA44) &&
+		return (r.keyType == KeyTypeRSA || r.keyType == KeyTypeEd25519 || r.keyType == KeyTypeNISTP384 || r.keyType == KeyTypeMLDSA44) &&
 			len(r.publicKey) > 0
 	case RecordStatusRevoked:
 		return len(r.publicKey) == 0
@@ -251,6 +253,8 @@ func parsedKeyType(field tagvalue.Field) (KeyType, error) {
 		return KeyTypeRSA, nil
 	case "ed25519":
 		return KeyTypeEd25519, nil
+	case "nistp384":
+		return KeyTypeNISTP384, nil
 	case "mldsa44":
 		return KeyTypeMLDSA44, nil
 	default:

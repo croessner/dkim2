@@ -54,6 +54,7 @@ type Store struct {
 
 // storeCore owns all mutable state so copied public Store values share one lifecycle.
 type storeCore struct {
+	bridge06         bool
 	client           backend
 	script           *redis.Script
 	facts            recoveryFacts
@@ -136,6 +137,7 @@ func newStoreWithDependencies(
 		return nil, err
 	}
 	store = &Store{storeCore: &storeCore{
+		bridge06:         config.Draft06Bridge,
 		client:           client,
 		script:           redis.NewScript(leaseTakeoverScriptSource),
 		gate:             newAdmissionGate(validated.limits.MaxInFlight, validated.limits.MaxAdmissionWaiters),
@@ -197,6 +199,22 @@ func (s *Store) CheckAndRemember(
 	if !s.retentionAllowed(retention) {
 		return 0, dkim2.NewReplayError(dkim2.ReplayErrorInvalidRequest)
 	}
+	if s.bridge06 {
+		legacy, ok := key.Draft06Alias()
+		if !ok {
+			return 0, dkim2.NewReplayError(dkim2.ReplayErrorInvalidRequest)
+		}
+		check, err := s.rememberCoordinate(ctx, legacy, retention)
+		if err != nil || check != dkim2.ReplayCheckFirstSeen {
+			return check, err
+		}
+	}
+	return s.rememberCoordinate(ctx, key, retention)
+}
+
+// rememberCoordinate executes one atomic NX check. The legacy gate serializes
+// competing arrivals before any new declaration can be accepted.
+func (s *Store) rememberCoordinate(ctx context.Context, key dkim2.ReplayKey, retention dkim2.ReplayRetention) (dkim2.ReplayCheck, error) {
 	nonce, err := s.newNonce()
 	if err != nil {
 		return 0, err

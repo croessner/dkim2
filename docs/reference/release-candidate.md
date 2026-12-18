@@ -3,7 +3,7 @@
 The prepared product candidate is exactly `v0.1.0-rc.1`. It is a local,
 non-publishing candidate for the pinned Draft-09 and DNS-03
 behavior. It is not a stable release and it does not make either draft final.
-The Exim implementation is `unqualified_draft09`; the completed five-row,
+The Exim implementation is `unqualified_draft11`; the completed five-row,
 43-case-per-row source-linked matrix remains historical Draft-04 evidence. The
 database-provider work is implemented.
 
@@ -47,7 +47,7 @@ agreement is observation only. Current comparison availability and open draft
 issues are stated in the generated report and
 [`draft-issues.md`](draft-issues.md).
 
-Exim is exactly `unqualified_draft09` in the unpublished candidate report.
+Exim is exactly `unqualified_draft11` in the unpublished candidate report.
 Portable and full Draft-09 conformance contain no Exim case and reject imported
 evidence until a fresh separately authorized five-row run is bound to unchanged
 Draft-09 candidate bytes.

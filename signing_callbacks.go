@@ -18,7 +18,7 @@ import (
 // representative of the Section 12.8 signature input that algorithm signs:
 // the 32-byte SHA-256 digest for rsa-sha256 and ed25519-sha256, and the
 // complete Section 12.8 input bytes for mldsa44, which is pure ML-DSA
-// (Draft-09 Section 3.4: the field values are not hashed first).
+// (Draft-11 Section 3.5: the field values are not hashed first).
 type PrivateKeySignRequest struct {
 	algorithm      Algorithm
 	representative []byte
@@ -54,13 +54,13 @@ func (r PrivateKeySignRequest) Digest() []byte {
 
 // MLDSA44SignerOptions returns the options every mldsa44 PrivateKeySigner
 // passes to crypto/mldsa PrivateKey.Sign: pure ML-DSA.Sign over the message
-// representative with the Draft-09 Section 3.4 context string "DKIM2".
+// representative with the Draft-11 Section 3.5 context string "DKIM2".
 // Signers use the default hedged (randomized) Sign, never SignDeterministic.
 func MLDSA44SignerOptions() *mldsa.Options { return cryptodkim2.MLDSA44SignerOptions() }
 
 // MinSigningRSABits is the local RSA signing floor: RSA signing credentials
-// and loaded signing profiles require a modulus of at least 2048 bits
-// (Draft-09 Section 3.2 SHOULD made a local MUST). Verification still
+// and loaded signing profiles require a modulus of at least 3072 bits
+// (local policy above the Section 3.2 recommendation). Verification still
 // accepts 1024 to 8192 bits.
 const MinSigningRSABits = cryptodkim2.MinSigningRSABits
 
@@ -79,7 +79,7 @@ func MLDSA44Available() error {
 // Valid reports whether the request was created by the signing facade.
 func (r PrivateKeySignRequest) Valid() bool {
 	return r.valid && (r.algorithm == AlgorithmRSASHA256 || r.algorithm == AlgorithmEd25519SHA256 ||
-		r.algorithm == AlgorithmMLDSA44)
+		r.algorithm == AlgorithmNISTP384SHA384 || r.algorithm == AlgorithmMLDSA44)
 }
 
 // String returns a constant secret-safe request summary.
@@ -138,6 +138,8 @@ func (b privateKeySignerBridge) SignDigest(ctx context.Context, handle signing.P
 		algorithm = AlgorithmRSASHA256
 	case signing.AlgorithmEd25519SHA256:
 		algorithm = AlgorithmEd25519SHA256
+	case signing.AlgorithmNISTP384SHA384:
+		algorithm = AlgorithmNISTP384SHA384
 	case signing.AlgorithmMLDSA44:
 		algorithm = AlgorithmMLDSA44
 	default:

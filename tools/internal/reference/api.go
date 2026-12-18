@@ -23,7 +23,7 @@ import (
 const (
 	apiSchemaName   = "dkim2.go-api.v1"
 	apiBaselinePath = "testdata/reference/go-api-base.json"
-	apiBaseRevision = "5a8fa6e593f95107edece66223a8ac4e288a0093"
+	apiBaseRevision = "6f70a66ec93264701b50eafc2709d87b1ed20d06"
 	maxAPIBytes     = int64(2 << 20)
 )
 

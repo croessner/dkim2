@@ -236,11 +236,12 @@ func (u HistoryUsage) addCanonical(value, limit int) (HistoryUsage, error) {
 
 // HistoryTransition stores one immutable adjacent authenticated reconstruction.
 type HistoryTransition struct {
-	from, to     uint64
-	mode         HistoryRecipeMode
-	header, body HistoryDimensionState
-	state        recipe.State
-	initialized  bool
+	unchangedFrom bool
+	from, to      uint64
+	mode          HistoryRecipeMode
+	header, body  HistoryDimensionState
+	state         recipe.State
+	initialized   bool
 }
 
 // Valid reports whether transition is adjacent and dimensionally coherent.
@@ -438,7 +439,7 @@ func (c HistoryCoordinator) validatePreviousWithin(state recipe.State, current, 
 	}
 	if evaluation, ok := digestFreeHashEvaluation(previous); ok {
 		headerState, bodyState := evaluation.historyDimensions(state.BodyState() == recipe.BodyAvailabilityKnown)
-		return HistoryTransition{current.Number(), previous.Number(), HistoryRecipeModeApplied, headerState, bodyState, state, true}, 0, nil
+		return HistoryTransition{false, current.Number(), previous.Number(), HistoryRecipeModeApplied, headerState, bodyState, state, true}, 0, nil
 	}
 	headerInput, bodyInput, bodyKnown, work, err := c.canonicalInputsWithin(state, remaining)
 	if err != nil {
@@ -457,7 +458,7 @@ func (c HistoryCoordinator) validatePreviousWithin(state recipe.State, current, 
 		return HistoryTransition{}, 0, historyError(ErrorCodeHistoryInternalContract)
 	}
 	headerState, bodyState := evaluation.historyDimensions(bodyKnown)
-	return HistoryTransition{current.Number(), previous.Number(), HistoryRecipeModeApplied, headerState, bodyState, state, true}, work, nil
+	return HistoryTransition{false, current.Number(), previous.Number(), HistoryRecipeModeApplied, headerState, bodyState, state, true}, work, nil
 }
 
 // canonicalInputsWithin computes Section 6 inputs without exceeding remaining aggregate work.
@@ -612,6 +613,7 @@ func (c HistoryCoordinator) transitionStep(collection instance.Collection, numbe
 	encoded, hasRecipe := currentInstance.Recipe()
 	next := state
 	mode := HistoryRecipeModeUnchanged
+	var unchangedFrom bool
 	var rewritten []string
 	var usageErr error
 	if hasRecipe {
@@ -627,6 +629,7 @@ func (c HistoryCoordinator) transitionStep(collection instance.Collection, numbe
 		if stop, stopped := historyApplyStop(applyErr, usageErr); stopped {
 			return historyStep{usage: usage}, stop
 		}
+		unchangedFrom = plan.BodyMode() == recipe.BodyModeSteps && SameFromState(state.Headers(), next.Headers())
 		mode = HistoryRecipeModeApplied
 		rewritten = plan.CanonicalHeaderNames()
 	}
@@ -638,6 +641,7 @@ func (c HistoryCoordinator) transitionStep(collection instance.Collection, numbe
 	if usageErr != nil {
 		return historyStep{usage: usage}, HistoryStopLimitExceeded
 	}
+	transition.unchangedFrom = unchangedFrom
 	transition.mode = mode
 	return historyStep{state: next, facts: transition, usage: usage, rewritten: rewritten}, ""
 }
@@ -743,9 +747,7 @@ func aggregateCurrentPass(result Result) bool {
 		return false
 	}
 	headerCount, bodyCount := 0, 0
-	signatureChecks := make(map[Algorithm]int)
-	signatureSets := make(map[Algorithm]int)
-	ignoredChecks, ignoredSets := 0, 0
+	signatureCount := 0
 	for _, check := range result.checks {
 		if check.Target != result.target {
 			return false
@@ -762,73 +764,33 @@ func aggregateCurrentPass(result Result) bool {
 				return false
 			}
 		case CheckKindSignature:
-			ignored, valid := accountAggregateSignatureCheck(check, signatureChecks)
-			if !valid {
+			if signatureCount >= len(result.signatureSets) {
 				return false
 			}
-			if ignored {
-				ignoredChecks++
+			set := result.signatureSets[signatureCount]
+			if set.Index != signatureCount || !coherentSignatureSet(set) || check != signatureCheckResult(set, result.target) {
+				return false
 			}
+			signatureCount++
 		default:
 			if !validCheckKind(check.Kind) || check.Status != CheckStatusPass && check.Status != CheckStatusNotApplicable {
 				return false
 			}
 		}
 	}
-	for _, set := range result.signatureSets {
-		ignored, valid := accountAggregateSignatureSet(set, signatureSets)
-		if !valid {
-			return false
-		}
-		if ignored {
-			ignoredSets++
-		}
-	}
-	if headerCount != 1 || bodyCount != 1 || len(signatureChecks) == 0 || len(signatureChecks) != len(signatureSets) {
-		return false
-	}
-	if ignoredChecks != ignoredSets {
-		return false
-	}
-	for algorithm, count := range signatureChecks {
-		if count <= 0 || signatureSets[algorithm] != count {
-			return false
-		}
-	}
-	return true
+	return headerCount == 1 && bodyCount == 1 && signatureCount == len(result.signatureSets) &&
+		CombineSignatureSets(result.SignatureLayout(), result.signatureSets).Pass()
 }
 
-// accountAggregateSignatureCheck admits one exact supported PASS or ignored-unknown check.
-func accountAggregateSignatureCheck(check CheckResult, supported map[Algorithm]int) (bool, bool) {
-	if check.HashStatus != "" || check.TimestampStatus != "" || check.EnvelopeStatus != "" ||
-		check.DomainAlignmentStatus != "" || check.NextDomainStatus != "" ||
-		check.ProviderFailureClass != "" {
-		return false, false
+// coherentSignatureSet binds each alternative to its key evidence before combination.
+func coherentSignatureSet(set SignatureSetResult) bool {
+	if !knownAlgorithm(set.Algorithm) {
+		return set.Algorithm == AlgorithmUnknown && set.Status == SignatureSetStatusUnsupportedAlgorithm && set.KeyStatus == KeyStatusUnsupportedAlgorithm
 	}
-	if check.Status == CheckStatusPass && check.Code == "" && knownAlgorithm(check.Algorithm) {
-		supported[check.Algorithm]++
-		return false, true
+	if set.KeyStatus == KeyStatusFound {
+		return set.Status == SignatureSetStatusPass || set.Status == SignatureSetStatusFail
 	}
-	if check.Status == CheckStatusUnsupported && check.Code == ErrorCodeUnsupportedAlgorithm &&
-		check.Algorithm == AlgorithmUnknown {
-		return true, true
-	}
-	return false, false
-}
-
-// accountAggregateSignatureSet admits one exact supported PASS or ignored-unknown set.
-func accountAggregateSignatureSet(set SignatureSetResult, supported map[Algorithm]int) (bool, bool) {
-	if set.Status == SignatureSetStatusPass && knownAlgorithm(set.Algorithm) &&
-		set.KeyStatus == KeyStatusFound {
-		supported[set.Algorithm]++
-		return false, true
-	}
-	if set.Status == SignatureSetStatusUnsupportedAlgorithm &&
-		set.Algorithm == AlgorithmUnknown &&
-		set.KeyStatus == KeyStatusUnsupportedAlgorithm {
-		return true, true
-	}
-	return false, false
+	return set.Status != SignatureSetStatusProviderError && set.Status != SignatureSetStatusUnsupportedAlgorithm && set.Status == signatureSetStatusFromKeyStatus(set.KeyStatus)
 }
 
 // sealedHistoryStop reports whether stop belongs to a non-result failure lane.

@@ -12,8 +12,8 @@ described below before inserting the daemon-owned trace field.
 The adapter is operational glue. DKIM2 parsing, verification, signing,
 revision, recipe, replay, and datasource rules remain in the library and
 daemon. The implemented behavior is pinned to
-`draft-ietf-dkim-dkim2-spec-09` and the repository's historical
-`draft-ietf-dkim-dkim2-dns-03` baseline.
+`draft-ietf-dkim-dkim2-spec-11` and the repository's historical
+`draft-ietf-dkim-dkim2-dns-04` baseline.
 
 ## Runtime requirements
 
@@ -131,7 +131,7 @@ than one outer DSN recipient.
 
 `verified_embedded` is required for `postfix_dsn`; `domain` must be absent. The
 daemon verifies the embedded original first and only then chooses the signing
-domain under draft-ietf-dkim-dkim2-spec-09 Section 16.2: a tenant
+domain under draft-ietf-dkim-dkim2-spec-11 Section 16.2: a tenant
 `delivery_status` profile domain that relaxed-matches an `rt=` address of the
 original's highest DKIM2-Signature and makes the bounce From Authentic
 (`signing.policy.delivery_status.reporting_domain` is only a preferred

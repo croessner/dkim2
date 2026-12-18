@@ -8,7 +8,7 @@ import (
 // TestSigningAlgorithmOrderIsDetached proves callers cannot reorder the
 // canonical signing order through the returned slice.
 func TestSigningAlgorithmOrderIsDetached(t *testing.T) {
-	want := []Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmMLDSA44}
+	want := []Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmNISTP384SHA384, AlgorithmMLDSA44}
 	order := SigningAlgorithmOrder()
 	if !slices.Equal(order, want) {
 		t.Fatalf("SigningAlgorithmOrder() = %v", order)
@@ -48,7 +48,7 @@ func TestRemovedDNSAlgorithmNamesAreUnknownSigNames(t *testing.T) {
 			t.Fatalf("%s known=%t signable=%t", name, name.Known(), name.Signable())
 		}
 	}
-	for _, name := range []Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmMLDSA44} {
+	for _, name := range []Algorithm{AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmNISTP384SHA384, AlgorithmMLDSA44} {
 		if !name.Known() || !name.Signable() {
 			t.Fatalf("Draft-09 sig-name %s is not implemented", name)
 		}

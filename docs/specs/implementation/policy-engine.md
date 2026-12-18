@@ -26,7 +26,7 @@ and no longer describe implemented behavior.
 
 ## DNS-01 Testing Tag Retirement
 
-`draft-ietf-dkim-dkim2-dns-03` Section 4 deprecates the DNS key-record `t=`
+`draft-ietf-dkim-dkim2-dns-04` Section 4 deprecates the DNS key-record `t=`
 tag, and DKIM2 ignores it; its historical `t=y` (testing) and `t=s`
 (strict identity) meanings now concern DKIM1 only. The current policy engine
 therefore:

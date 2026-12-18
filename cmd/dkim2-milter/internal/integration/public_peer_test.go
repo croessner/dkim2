@@ -154,7 +154,7 @@ func TestExecutableSigningModeMatrix(t *testing.T) {
 			actions: generated.ActionPlan{
 				{Name: generated.MessageInstance, Type: generated.AddHeader, Value: testMessageInstanceValue},
 				{Name: generated.DKIM2Signature, Type: generated.AddHeader, Value: testSignatureValue},
-				{Name: generated.XDKIM2Info, Type: generated.AddHeader, Value: " draft=ietf-dkim-dkim2-spec-09; sw=dkim2d;"},
+				{Name: generated.XDKIM2Info, Type: generated.AddHeader, Value: " draft=ietf-dkim-dkim2-spec-11; sw=dkim2d;"},
 			},
 			wantHeaders: []string{string(generated.MessageInstance), string(generated.DKIM2Signature), string(generated.XDKIM2Info)},
 		},
@@ -336,7 +336,7 @@ func TestExecutableActionDisconnectRecovers(t *testing.T) {
 					},
 					ApiVersion:  generatedfixture.V1,
 					Disposition: generatedfixture.DispositionAccept,
-					Draft:       generatedfixture.DraftIetfDkimDkim2Spec09,
+					Draft:       generatedfixture.DraftIetfDkimDkim2Spec11,
 					Operation:   generatedfixture.Sign,
 					Result:      generatedfixture.OperationResponseResultPass,
 				}
@@ -1420,7 +1420,7 @@ func assertFixtureMessage(
 	}
 	defer clear(mailFrom)
 	if api != generatedfixture.V1 ||
-		draft != generatedfixture.DraftIetfDkimDkim2Spec09 ||
+		draft != generatedfixture.DraftIetfDkimDkim2Spec11 ||
 		message.Fidelity == nil ||
 		*message.Fidelity != generatedfixture.MilterReconstructedCrlf ||
 		!bytes.Equal(raw, []byte(
@@ -1464,7 +1464,7 @@ func fixtureOperationResponse(
 	return generatedfixture.OperationResponse{
 		Actions: fixtureActions, ApiVersion: generatedfixture.V1,
 		Disposition: generatedfixture.DispositionAccept,
-		Draft:       generatedfixture.DraftIetfDkimDkim2Spec09,
+		Draft:       generatedfixture.DraftIetfDkimDkim2Spec11,
 		Operation:   generatedfixture.OperationResponseOperation(operation),
 		Result:      generatedfixture.OperationResponseResultPass,
 	}
@@ -1498,7 +1498,7 @@ func validFixtureProcessResponse() generatedfixture.ProcessResponse {
 		Actions:     generatedfixture.ActionPlan{},
 		ApiVersion:  generatedfixture.V1,
 		Disposition: generatedfixture.DispositionAccept,
-		Draft:       generatedfixture.DraftIetfDkimDkim2Spec09,
+		Draft:       generatedfixture.DraftIetfDkimDkim2Spec11,
 		Authentication: generatedfixture.AuthenticationResult{
 			PrimaryReason: generatedfixture.AuthenticationResultPrimaryReasonNone,
 			State:         generatedfixture.PASS,

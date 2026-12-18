@@ -3,6 +3,7 @@ package signing
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/mldsa"
@@ -350,6 +351,11 @@ func detachProviderPublicKey(algorithm Algorithm, material any) any {
 			return nil
 		}
 		return &rsa.PublicKey{N: new(big.Int).Set(key.N), E: key.E}
+	case *ecdsa.PublicKey:
+		if algorithm != AlgorithmNISTP384SHA384 {
+			return nil
+		}
+		return cryptodkim2.ClonePublicKey(key)
 	case *mldsa.PublicKey:
 		if algorithm != AlgorithmMLDSA44 {
 			return nil
@@ -383,6 +389,12 @@ func publicationObservation(algorithm Algorithm, material any, metadata verify.K
 // publicKeyTranscript serializes supported public material without exposing it.
 func publicKeyTranscript(material any) []byte {
 	switch key := material.(type) {
+	case *ecdsa.PublicKey:
+		if key == nil {
+			return nil
+		}
+		raw, _ := key.Bytes()
+		return raw
 	case *rsa.PublicKey:
 		if key == nil || key.N == nil {
 			return nil

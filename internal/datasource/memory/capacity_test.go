@@ -1,7 +1,10 @@
 package memory
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/mldsa"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"fmt"
@@ -11,17 +14,26 @@ import (
 	"github.com/croessner/dkim2/internal/datasource"
 )
 
-// TestNewLoadsFullyLoadedThreeAlgorithmInstallation proves every shipped
+// TestNewLoadsFullyLoadedFourAlgorithmInstallation proves every shipped
 // limit profile can hold its own maximum: MaxProfiles profiles that each carry
 // one credential per signable algorithm (rsa-sha256, ed25519-sha256,
 // mldsa44), every credential with its own key handle, and MaxPolicies
 // policies. A credential handle is never shared between credentials, so the
 // handle bound must cover MaxProfiles*MaxCredentialsPerProfile.
-func TestNewLoadsFullyLoadedThreeAlgorithmInstallation(t *testing.T) {
+func TestNewLoadsFullyLoadedFourAlgorithmInstallation(t *testing.T) {
+	ec, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spki, err := x509.MarshalPKIXPublicKey(&ec.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
 	keys := map[datasource.Algorithm][]byte{
-		datasource.AlgorithmRSASHA256:     memoryPublicKeySPKI(t, datasource.AlgorithmRSASHA256),
-		datasource.AlgorithmEd25519SHA256: memoryPublicKeySPKI(t, datasource.AlgorithmEd25519SHA256),
-		datasource.AlgorithmMLDSA44:       memoryMLDSA44SPKI(t),
+		datasource.AlgorithmRSASHA256:      memoryPublicKeySPKI(t, datasource.AlgorithmRSASHA256),
+		datasource.AlgorithmEd25519SHA256:  memoryPublicKeySPKI(t, datasource.AlgorithmEd25519SHA256),
+		datasource.AlgorithmNISTP384SHA384: spki,
+		datasource.AlgorithmMLDSA44:        memoryMLDSA44SPKI(t),
 	}
 	for name, limits := range map[string]datasource.Limits{
 		"default":    datasource.DefaultLimits(),
@@ -56,7 +68,7 @@ func fullyLoadedSnapshot(
 ) ([]datasource.KeyHandleID, []datasource.Profile, []datasource.Policy) {
 	t.Helper()
 	algorithms := []datasource.Algorithm{
-		datasource.AlgorithmRSASHA256, datasource.AlgorithmEd25519SHA256, datasource.AlgorithmMLDSA44,
+		datasource.AlgorithmRSASHA256, datasource.AlgorithmEd25519SHA256, datasource.AlgorithmNISTP384SHA384, datasource.AlgorithmMLDSA44,
 	}
 	if limits.MaxCredentialsPerProfile != len(algorithms) || limits.MaxPolicies%limits.MaxProfiles != 0 {
 		t.Fatal("fixture assumes one credential per signable algorithm and whole policy tenants")

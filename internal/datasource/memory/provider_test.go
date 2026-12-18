@@ -1198,7 +1198,7 @@ func memoryPublicKeySPKI(t *testing.T, algorithm datasource.Algorithm) []byte {
 	var publicKey any
 	switch algorithm {
 	case datasource.AlgorithmRSASHA256:
-		modulus := new(big.Int).Lsh(big.NewInt(1), 2047)
+		modulus := new(big.Int).Lsh(big.NewInt(1), 3071)
 		modulus.Add(modulus, big.NewInt(0x31))
 		publicKey = &rsa.PublicKey{N: modulus, E: 65537}
 	case datasource.AlgorithmEd25519SHA256:

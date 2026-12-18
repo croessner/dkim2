@@ -32,7 +32,7 @@ type NativeKeyFactory struct{ RSABits int }
 // Generate creates canonical PKCS#8 and SPKI bytes for one native algorithm
 // through the signing-store key codec.
 func (f NativeKeyFactory) Generate(ctx context.Context, algorithm string) (GeneratedKey, error) {
-	if ctx == nil || ctx.Err() != nil || (f.RSABits != 2048 && f.RSABits != 3072 && f.RSABits != 4096) {
+	if ctx == nil || ctx.Err() != nil || (f.RSABits != 3072 && f.RSABits != 4096) {
 		return GeneratedKey{}, errInvalid
 	}
 	if _, err := provider.ParseAlgorithm(algorithm); err != nil {
@@ -407,6 +407,8 @@ func derivedSelector(operation string, generation uint64, ordinal int, algorithm
 	switch algorithm {
 	case string(provider.AlgorithmRSASHA256):
 		prefix = "r"
+	case string(provider.AlgorithmNISTP384SHA384):
+		prefix = "p"
 	case string(provider.AlgorithmMLDSA44):
 		prefix = "m"
 	}

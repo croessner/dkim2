@@ -111,7 +111,15 @@ func (r Resolver) Resolve(ctx context.Context, signingDomain, selector string, a
 // resolveLookup performs one transport call and retains bounded TTL provenance.
 func (r Resolver) resolveLookup(ctx context.Context, query Query) flightResult {
 	algorithm := query.Algorithm()
-	lookup, lookupErr := r.transport.LookupTXT(ctx, query.AbsoluteOwner())
+	var lookup LookupResult
+	var lookupErr error
+	if keyed, ok := r.transport.(interface {
+		LookupKeyTXT(context.Context, string, Algorithm) (LookupResult, error)
+	}); ok {
+		lookup, lookupErr = keyed.LookupKeyTXT(ctx, query.AbsoluteOwner(), algorithm)
+	} else {
+		lookup, lookupErr = r.transport.LookupTXT(ctx, query.AbsoluteOwner())
+	}
 	observedAt := r.cache.clock()
 	if ctx.Err() != nil {
 		return flightResult{outcome: newStatusOutcome(KeyOutcomeTemporary, algorithm)}

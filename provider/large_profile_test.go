@@ -23,7 +23,7 @@ func TestProductionLimitsLoadTenThousandDualAlgorithmDomains(t *testing.T) {
 	if err != nil {
 		t.Fatal("generate Ed25519 fixture")
 	}
-	rsaPrivate, err := rsa.GenerateKey(rand.Reader, 2048)
+	rsaPrivate, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal("generate RSA fixture")
 	}

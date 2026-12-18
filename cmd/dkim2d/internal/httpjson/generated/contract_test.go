@@ -842,8 +842,8 @@ func assertFrozenEnums(t *testing.T, document *openapi3.T) {
 
 	expected := map[string][]string{
 		"APIVersion":        {"v1"},
-		"DraftVersion":      {"draft-ietf-dkim-dkim2-spec-09"},
-		"VerificationState": {"PASS", "FAIL", "PERMERROR", "TEMPERROR", "NONE"},
+		"DraftVersion":      {"draft-ietf-dkim-dkim2-spec-11"},
+		"VerificationState": {"LOCALPASS", "PASS", "FAIL", "PERMERROR", "TEMPERROR", "NONE"},
 		"NullSenderPolicy":  {"header_from"},
 		"VerificationReason": {
 			"none", "limit_exceeded", "malformed_message", "malformed_protocol",
@@ -858,7 +858,7 @@ func assertFrozenEnums(t *testing.T, document *openapi3.T) {
 			"out_of_band_required", "body_history_unavailable", "internal_contract",
 		},
 		"PolicyReason": {
-			"none", "protocol_pass", "protocol_fail", "protocol_permerror",
+			"none", "protocol_localpass", "protocol_pass", "protocol_fail", "protocol_permerror",
 			"protocol_temperror", "permissive_override", "testing_mode_observe",
 			"feedback_requested", "feedback_relay_selected", "feedhere_inert",
 			"exploded_reported",
@@ -895,7 +895,7 @@ func assertFrozenEnums(t *testing.T, document *openapi3.T) {
 		"internal_contract",
 	})
 	assertPropertyEnum(t, document, "SignatureSetResult", "algorithm",
-		[]string{"rsa-sha256", "ed25519-sha256", "mldsa44", "unknown"})
+		[]string{"rsa-sha256", "ed25519-sha256", "nistp384-sha384", "mldsa44", "unknown"})
 	hopAlgorithms := requiredSchema(t, document, "VerifierHop").Properties["signature_algorithms"]
 	if hopAlgorithms == nil || hopAlgorithms.Value == nil || hopAlgorithms.Value.Items == nil ||
 		hopAlgorithms.Value.Items.Value == nil ||
@@ -1052,7 +1052,7 @@ func TestGeneratedRequestFormattingIsContentFree(t *testing.T) {
 	}
 	request := ProcessRequest{
 		ApiVersion: V1,
-		Draft:      DraftIetfDkimDkim2Spec09,
+		Draft:      DraftIetfDkimDkim2Spec11,
 		Message:    MessageInput{RawRfc5322Base64: protected},
 		Smtp: SMTPInput{
 			MailFrom: protected,

@@ -16,6 +16,8 @@ type ReplayProjection struct{ state *replayProjectionState }
 // replayProjectionState owns one fixed-size message-wide identity fact.
 type replayProjectionState struct {
 	draft           string
+	legacyDigest    [32]byte
+	hasLegacy       bool
 	originDigest    [32]byte
 	hasOriginDigest bool
 	exploded        bool
@@ -80,5 +82,14 @@ func mapReplayProjection(source verify.ReplayProjection) (ReplayProjection, bool
 		return ReplayProjection{}, false
 	}
 	projection := ReplayProjection{state: &replayProjectionState{draft: replay.DraftIdentifier, originDigest: digest, hasOriginDigest: true, exploded: source.Exploded(), eligible: source.ReplayEligible(), sealed: true}}
+	projection.state.legacyDigest, projection.state.hasLegacy = source.Draft06Digest()
 	return projection, projection.Valid()
+}
+
+// Draft06Digest exposes a migration coordinate only alongside current sealed evidence.
+func (p ReplayProjection) Draft06Digest() ([32]byte, bool) {
+	if !p.Valid() {
+		return [32]byte{}, false
+	}
+	return p.state.legacyDigest, p.state.hasLegacy
 }

@@ -51,7 +51,7 @@ A real inbound request for an unsigned message:
 ```json
 {
   "api_version": "v1",
-  "draft": "draft-ietf-dkim-dkim2-spec-09",
+  "draft": "draft-ietf-dkim-dkim2-spec-11",
   "message": { "raw_rfc5322_base64": "RnJvbTogQ2Fyb2wg...", "fidelity": "raw_rfc5322" },
   "smtp": { "mail_from": "<carol@origin.test>", "rcpt_to": ["<bob@example.test>"] },
   "reporting": { "authserv_id": "mx.example.test" }
@@ -270,7 +270,7 @@ MSG=$(printf 'From: alice@example.test\r\nTo: bob@destination.test\r\nSubject: t
 curl -s http://127.0.0.1:8082/v1/sign \
   -H 'Content-Type: application/json' \
   -H "X-DKIM2-Capability: $CAP" \
-  -d '{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09",
+  -d '{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-11",
        "message":{"raw_rfc5322_base64":"'"$MSG"'","fidelity":"raw_rfc5322"},
        "smtp":{"mail_from":"<alice@example.test>","rcpt_to":["<bob@destination.test>"]},
        "context":{"tenant":"main","domain":"example.test"}}'

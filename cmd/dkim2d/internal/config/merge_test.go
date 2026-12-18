@@ -179,7 +179,7 @@ func TestStableFieldBindings(t *testing.T) {
 func TestStablePathSetIsExact(t *testing.T) {
 	specs := stableFieldSpecs()
 	golden := stableFieldGoldenContract()
-	if len(specs) != 129 || len(specs) != len(golden) {
+	if len(specs) != 133 || len(specs) != len(golden) {
 		t.Fatal("stable path count changed")
 	}
 	for index, expected := range golden {
@@ -252,12 +252,15 @@ func stableFieldGoldenContract() []stableFieldGolden {
 		{path: "policy.mode", environment: "DKIM2D_POLICY_MODE", defaultValue: "strict", hasDefault: true},
 		{path: "process.default_tenant", environment: "DKIM2D_PROCESS_DEFAULT_TENANT"},
 		{path: "dsn_propagation.pending_lease", environment: "DKIM2D_DSN_PROPAGATION_PENDING_LEASE", defaultValue: "120s", hasDefault: true},
+		{path: "dns.tcp_only", environment: "DKIM2D_DNS_TCP_ONLY", defaultValue: canonicalFalse, hasDefault: true},
 		{path: "dns.lookup_timeout", environment: "DKIM2D_DNS_LOOKUP_TIMEOUT", defaultValue: "5s", hasDefault: true},
 		{path: "dns.max_concurrent_lookups", environment: "DKIM2D_DNS_MAX_CONCURRENT_LOOKUPS", defaultValue: "64", hasDefault: true},
 		{path: "dns.cache.max_entries", environment: "DKIM2D_DNS_CACHE_MAX_ENTRIES", defaultValue: "4096", hasDefault: true},
 		{path: "dns.cache.positive_ttl_cap", environment: "DKIM2D_DNS_CACHE_POSITIVE_TTL_CAP", defaultValue: "1h", hasDefault: true},
 		{path: "dns.cache.negative_ttl_cap", environment: "DKIM2D_DNS_CACHE_NEGATIVE_TTL_CAP", defaultValue: "5m", hasDefault: true},
 		{path: "dns.cache.stable_error_ttl_cap", environment: "DKIM2D_DNS_CACHE_STABLE_ERROR_TTL_CAP", defaultValue: "1m", hasDefault: true},
+		{path: "verification.allowed_algorithms", environment: "DKIM2D_VERIFICATION_ALLOWED_ALGORITHMS", defaultValue: "rsa-sha256,ed25519-sha256,nistp384-sha384,mldsa44", hasDefault: true},
+		{path: "verification.allow_null_recipes", environment: "DKIM2D_VERIFICATION_ALLOW_NULL_RECIPES", defaultValue: canonicalFalse, hasDefault: true},
 		{path: "verification.domain_policy.allow_subdomain_from", environment: "DKIM2D_VERIFICATION_DOMAIN_POLICY_ALLOW_SUBDOMAIN_FROM", defaultValue: canonicalTrue, hasDefault: true},
 		{path: "replay.backend", environment: "DKIM2D_REPLAY_BACKEND", defaultValue: "redis", hasDefault: true},
 		{path: "replay.hmac_key_file", environment: "DKIM2D_REPLAY_HMAC_KEY_FILE"},
@@ -268,6 +271,7 @@ func stableFieldGoldenContract() []stableFieldGolden {
 		{path: "replay.limits.prune_budget", environment: "DKIM2D_REPLAY_LIMITS_PRUNE_BUDGET", defaultValue: "4096", hasDefault: true},
 		{path: "replay.limits.max_in_flight", environment: "DKIM2D_REPLAY_LIMITS_MAX_IN_FLIGHT", defaultValue: "1024", hasDefault: true},
 		{path: "replay.limits.max_admission_waiters", environment: "DKIM2D_REPLAY_LIMITS_MAX_ADMISSION_WAITERS", defaultValue: "1024", hasDefault: true},
+		{path: "replay.draft06_bridge", environment: "DKIM2D_REPLAY_DRAFT06_BRIDGE", defaultValue: "fal" + "se", hasDefault: true},
 		{path: "replay.count_direct_deliveries", environment: "DKIM2D_REPLAY_COUNT_DIRECT_DELIVERIES", defaultValue: "fal" + "se", hasDefault: true},
 		{path: "replay.redis.mode", environment: "DKIM2D_REPLAY_" + "REDIS_MODE", defaultValue: "standalone", hasDefault: true},
 		{path: "replay.redis.standalone.address", environment: "DKIM2D_REPLAY_" + "REDIS_STANDALONE_ADDRESS"},

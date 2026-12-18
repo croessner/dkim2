@@ -18,6 +18,7 @@ const (
 	operationSign     = "sign"
 	operationRevise   = "revise"
 	operationDSNSign  = "delivery_status"
+	resultLocalPass   = "localpass"
 	resultPass        = "pass"
 	resultFail        = "fail"
 	resultPermerror   = "permerror"
@@ -39,7 +40,7 @@ func validResult(result Result, mode, authservID string) bool {
 	}
 	switch mode {
 	case modeInbound:
-		return (validResultStatus(result.Result) || result.Result == resultNone) &&
+		return (validResultStatus(result.Result) || result.Result == resultLocalPass || result.Result == resultNone) &&
 			validInboundResult(result, authservID)
 	case modeOriginator, modePostfixDSN:
 		return (validResultStatus(result.Result) || result.Result == resultNone) &&

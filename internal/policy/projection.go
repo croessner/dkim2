@@ -166,6 +166,8 @@ const (
 	SetAlgorithmRSA SetAlgorithm = "rsa-sha256"
 	// SetAlgorithmEd25519 identifies Ed25519-SHA256.
 	SetAlgorithmEd25519 SetAlgorithm = "ed25519-sha256"
+	// SetAlgorithmNISTP384SHA384 identifies P-384 signature facts.
+	SetAlgorithmNISTP384SHA384 SetAlgorithm = "nistp384-sha384"
 	// SetAlgorithmMLDSA44 identifies pure ML-DSA-44.
 	SetAlgorithmMLDSA44 SetAlgorithm = "mldsa44"
 	// SetAlgorithmUnknown identifies an unknown algorithm.
@@ -174,7 +176,7 @@ const (
 
 // Known reports whether algorithm belongs to the closed vocabulary.
 func (a SetAlgorithm) Known() bool {
-	return a == SetAlgorithmRSA || a == SetAlgorithmEd25519 || a == SetAlgorithmMLDSA44 || a == SetAlgorithmUnknown
+	return a == SetAlgorithmRSA || a == SetAlgorithmEd25519 || a == SetAlgorithmNISTP384SHA384 || a == SetAlgorithmMLDSA44 || a == SetAlgorithmUnknown
 }
 
 // SetStatus identifies one sealed signature-set outcome.
@@ -507,7 +509,7 @@ func (p Projection) validateUnavailable() error {
 
 // validateSelected enforces current and historical selected-target invariants.
 func (p Projection) validateSelected() error {
-	if p.form != TargetSelected || !p.protocol.Known() || !p.verificationReason.Known() || !verificationReasonProtocolCoherent(p.protocol, p.verificationReason) || p.targetSequence == 0 || p.preTarget != "" || !p.history.Known() {
+	if p.form != TargetSelected || !p.protocol.Known() || !p.verificationReason.Known() || (p.protocol != ProtocolLOCALPASS || p.history != HistoryIndeterminate || p.verificationReason != VerificationReasonNone) && !verificationReasonProtocolCoherent(p.protocol, p.verificationReason) || p.targetSequence == 0 || p.preTarget != "" || !p.history.Known() {
 		return newError(ErrorInternalContract)
 	}
 	for _, fact := range p.signatureFacts {
@@ -712,6 +714,18 @@ func verificationReasonProtocolCoherent(protocol ProtocolClass, reason Verificat
 	return ok && protocol.Known() && want == protocol
 }
 
+// LocalPass seals authenticated transport without asserting full body history.
+func (p Projection) LocalPass() (Projection, error) {
+	if !p.Valid() || p.protocol != ProtocolPASS || p.history != HistoryIndeterminate {
+		return Projection{}, newError(ErrorInternalContract)
+	}
+	p.protocol = ProtocolLOCALPASS
+	if !p.Valid() {
+		return Projection{}, newError(ErrorInternalContract)
+	}
+	return p, nil
+}
+
 // validateHistory enforces bounded explicit partial or contiguous complete history.
 func (p Projection) validateHistory() error {
 	if len(p.hops) == 0 || p.revisionFailure || p.chainFailure {
@@ -720,7 +734,7 @@ func (p Projection) validateHistory() error {
 	if len(p.signatureFacts) != 0 && !p.completedOriginEvidenceValid() {
 		return newError(ErrorInternalContract)
 	}
-	if p.history == HistoryComplete {
+	if p.history == HistoryComplete || p.protocol == ProtocolLOCALPASS {
 		if p.targetSequence != uint64(len(p.hops)) {
 			return newError(ErrorInternalContract)
 		}
@@ -737,7 +751,7 @@ func (p Projection) validateHistory() error {
 		} else if hop.transition == TransitionOrigin {
 			return newError(ErrorInternalContract)
 		}
-		if p.history == HistoryComplete && (hop.sequence != uint64(index+1) || index > 0 && hop.transition == TransitionNotEvaluated) {
+		if (p.history == HistoryComplete || p.protocol == ProtocolLOCALPASS) && (hop.sequence != uint64(index+1) || index > 0 && hop.transition == TransitionNotEvaluated) {
 			return newError(ErrorInternalContract)
 		}
 		previous = hop.sequence

@@ -282,7 +282,7 @@ func MapInboundResult(
 	}
 	return generated.ProcessResponse{
 		ApiVersion:         generated.V1,
-		Draft:              generated.DraftIetfDkimDkim2Spec09,
+		Draft:              generated.DraftIetfDkimDkim2Spec11,
 		Verification:       verificationDTO,
 		Authentication:     authentication,
 		Policy:             policyDTO,
@@ -326,7 +326,7 @@ func newNoneProcessResponse(mode generated.PolicyResultMode, authservID string) 
 	}
 	return generated.ProcessResponse{
 		ApiVersion: generated.V1,
-		Draft:      generated.DraftIetfDkimDkim2Spec09,
+		Draft:      generated.DraftIetfDkimDkim2Spec11,
 		Verification: generated.VerificationResult{
 			State: generated.NONE, PrimaryReason: generated.VerificationReasonNone, Scope: generated.Current,
 			HistoricalContent:    generated.VerificationResultHistoricalContentNotEvaluated,
@@ -373,7 +373,7 @@ func mapVerifierProjection(result dkim2.VerifyResult) (*generated.VerifierProjec
 	}
 	binding := projection.Binding()
 	return &generated.VerifierProjection{
-		Schema: generated.Dkim2VerifierProjectionV1, Draft: generated.DraftIetfDkimDkim2Spec09,
+		Schema: generated.Dkim2VerifierProjectionV1, Draft: generated.DraftIetfDkimDkim2Spec11,
 		BindingAlgorithm: generated.Sha256, Binding: slices.Clone(binding[:]), Hops: mappedHops,
 	}, nil
 }
@@ -384,7 +384,7 @@ func mapVerifierHop(hop dkim2.VerifierHop, index int) (generated.VerifierHop, er
 		return generated.VerifierHop{}, newMappingError(MappingInternalContract)
 	}
 	algorithms := hop.SignatureAlgorithms()
-	if !slices.IsSorted(algorithms) || len(algorithms) == 0 || len(algorithms) > 3 {
+	if !slices.IsSorted(algorithms) || len(algorithms) == 0 || len(algorithms) > 4 {
 		return generated.VerifierHop{}, newMappingError(MappingInternalContract)
 	}
 	mappedAlgorithms := make([]generated.VerifierHopSignatureAlgorithms, len(algorithms))
@@ -514,6 +514,8 @@ func mapProcessReportActions(
 // authenticationResult maps the closed verification vocabulary to RFC 8601.
 func authenticationResult(state generated.VerificationState) (string, bool) {
 	switch state {
+	case generated.LOCALPASS:
+		return "localpass", true
 	case generated.PASS:
 		return authenticationResultPass, true
 	case generated.FAIL:
@@ -783,6 +785,8 @@ func feedbackCoherent(input policySnapshot) bool {
 // mapVerificationState maps the closed four-state vocabulary.
 func mapVerificationState(value dkim2.ResultState) (generated.VerificationState, bool) {
 	switch value {
+	case dkim2.ResultStateLOCALPASS:
+		return generated.LOCALPASS, true
 	case dkim2.ResultStatePASS:
 		return generated.PASS, true
 	case dkim2.ResultStateFAIL:
@@ -914,6 +918,8 @@ func mapAlgorithm(value dkim2.Algorithm) (generated.SignatureSetResultAlgorithm,
 		return generated.RsaSha256, true
 	case dkim2.AlgorithmEd25519SHA256:
 		return generated.Ed25519Sha256, true
+	case dkim2.AlgorithmNISTP384SHA384:
+		return generated.Nistp384Sha384, true
 	case dkim2.AlgorithmMLDSA44:
 		return generated.Mldsa44, true
 	case dkim2.AlgorithmUnknown:
@@ -1002,6 +1008,7 @@ func mapCanonicalUint64(value uint64) (generated.CanonicalUint64, bool) {
 // reason maps to exactly one generated value; an unknown reason is refused
 // by the caller so that no reason outside the contract reaches the wire.
 var policyReasonWire = map[dkim2.PolicyReason]generated.PolicyReason{
+	dkim2.PolicyReasonProtocolLocalPass:             generated.ProtocolLocalpass,
 	dkim2.PolicyReasonProtocolPass:                  generated.ProtocolPass,
 	dkim2.PolicyReasonProtocolFail:                  generated.ProtocolFail,
 	dkim2.PolicyReasonProtocolPermerror:             generated.ProtocolPermerror,

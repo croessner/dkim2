@@ -460,3 +460,36 @@ func TestStoreSeamRemainsNarrow(t *testing.T) {
 		t.Fatalf("backend methods=%d, want 10 (six scripting, Do, two topology probes, Close)", got)
 	}
 }
+
+// TestDraft06Bridge proves old hits, concurrent gates and post-migration retention.
+func TestDraft06Bridge(t *testing.T) {
+	ctx := context.Background()
+	id := testIdentityWithOptions(t, dkim2.WithDraft06ReplayBridge())
+	key := deriveReplayKeyWithSecret(t, (*dkim2.ReplayDeriver).Derive, id, "migration")
+	alias, ok := key.Draft06Alias()
+	if !ok {
+		t.Fatal("missing legacy coordinate")
+	}
+	fake := newFakeBackend()
+	plain := newTestStore(t, fake)
+	// Separate processes must not draw identical deterministic retry nonces.
+	plain.nonceSource = strings.NewReader("abcdefghABCDEFGH")
+	bridge := newTestStore(t, fake, func(c *Config) { c.Draft06Bridge = true })
+	retention := testRetention(t)
+	if check, err := plain.CheckAndRemember(ctx, alias, retention); err != nil || check != dkim2.ReplayCheckFirstSeen {
+		t.Fatal("seed failed")
+	}
+	if check, err := bridge.CheckAndRemember(ctx, key, retention); err != nil || check != dkim2.ReplayCheckReplayed {
+		t.Fatal("legacy hit lost")
+	}
+	if _, err := bridge.CheckAndRemember(ctx, alias, retention); err == nil {
+		t.Fatal("missing alias accepted")
+	}
+	fresh := deriveReplayKeyWithSecret(t, (*dkim2.ReplayDeriver).Derive, id, "fresh")
+	if check, err := bridge.CheckAndRemember(ctx, fresh, retention); err != nil || check != dkim2.ReplayCheckFirstSeen {
+		t.Fatal("dual write failed")
+	}
+	if check, err := plain.CheckAndRemember(ctx, fresh, retention); err != nil || check != dkim2.ReplayCheckReplayed {
+		t.Fatal("cutover lost new key")
+	}
+}

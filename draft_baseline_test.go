@@ -15,8 +15,8 @@ import (
 // so a migration cannot leave one owner on an older behavior baseline.
 func TestDraftBaselineDeclarationsAgree(t *testing.T) {
 	const (
-		messageDraft = "draft-ietf-dkim-dkim2-spec-09"
-		dnsDraft     = "draft-ietf-dkim-dkim2-dns-03"
+		messageDraft = "draft-ietf-dkim-dkim2-spec-11"
+		dnsDraft     = "draft-ietf-dkim-dkim2-dns-04"
 	)
 	for name, value := range map[string]string{
 		"dkim2.DraftIdentifier":   DraftIdentifier,

@@ -1,7 +1,7 @@
 {
   "schema": "dkim2.conformance-manifest.v1",
-  "message_draft": "draft-ietf-dkim-dkim2-spec-09",
-  "dns_draft": "draft-ietf-dkim-dkim2-dns-03",
+  "message_draft": "draft-ietf-dkim-dkim2-spec-11",
+  "dns_draft": "draft-ietf-dkim-dkim2-dns-04",
   "suite_version": "1",
   "suites": [
     "canonical",
@@ -19,7 +19,7 @@
   ],
   "capabilities": {
     "daemon": "supported",
-    "exim": "unqualified_draft09",
+    "exim": "unqualified_draft11",
     "library": "supported",
     "milter": "partial",
     "postfix": "partial_linux"
@@ -27,8 +27,8 @@
   "artifacts": [
     {
       "id": "canonical-body",
-      "path": "internal/canonical/testdata/golden/body-canonicalization-draft-ietf-dkim-dkim2-spec-09.json",
-      "sha256": "8760bb139b1ed3e6bcb878f14216070a0fb1de4651c8c38af4c9d39bb143e897",
+      "path": "internal/canonical/testdata/golden/body-canonicalization-draft-ietf-dkim-dkim2-spec-11.json",
+      "sha256": "36e36da676939bdba7d56b309cb9b67d609d9dacb50e8b200da410096508982d",
       "module": "."
     },
     {
@@ -39,8 +39,8 @@
     },
     {
       "id": "canonical-header",
-      "path": "internal/canonical/testdata/golden/header-canonicalization-draft-ietf-dkim-dkim2-spec-09.json",
-      "sha256": "82c8edc92cd60a636e02644002316b88520c642ab5a7e5c12a3dd95cafe388d1",
+      "path": "internal/canonical/testdata/golden/header-canonicalization-draft-ietf-dkim-dkim2-spec-11.json",
+      "sha256": "ff70f3fb147e4a744af03ae3c6989115de97c32a81308d9318d2a20141a087c4",
       "module": "."
     },
     {
@@ -51,32 +51,32 @@
     },
     {
       "id": "canonical-signature",
-      "path": "internal/canonical/testdata/golden/signature-input-draft-ietf-dkim-dkim2-spec-09.json",
-      "sha256": "5a3060df17639998b54738a776875c37fef7885bd4bf0344b1ee807f22d43796",
+      "path": "internal/canonical/testdata/golden/signature-input-draft-ietf-dkim-dkim2-spec-11.json",
+      "sha256": "c2a3e3fda735a08a08bb3947c281d0261966b9914a149ecf4612e4e06c4d716c",
       "module": "."
     },
     {
       "id": "custody-positive-source",
       "path": "internal/signature/custody_golden_test.go",
-      "sha256": "00befaeae8294658ab7dfeac7d5e6fc9997bb48f4e49c5142af5dae2afe6d57b",
+      "sha256": "82928433812e52d9762fdc0dcecd21c139058566ff9a63edb70bb5ee26b805ce",
       "module": "."
     },
     {
       "id": "daemon-replay-source",
       "path": "cmd/dkim2d/internal/app/replay_test.go",
-      "sha256": "115eaaf9c8496566cd4ec03c7fa1e6851d87d757eb53c344168678ff3fcda4f0",
+      "sha256": "1e94a712dc8d98efb4bf771011be4eac2b2e1c0118543e9fb71cd2ef2e7151a3",
       "module": "cmd/dkim2d"
     },
     {
       "id": "dns-negative-source",
       "path": "dns_provider_test.go",
-      "sha256": "9ad18f5cdc01fe04eebc17e96b5fce006837211a8819d62afb78c446fb28f86d",
+      "sha256": "4cf20275e25382b7af5ab11bb572d1f12ff3c3235cd0bae9ab816932b8e3cefd",
       "module": "."
     },
     {
       "id": "dns-records",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-dns-03/dns-golden.json",
-      "sha256": "45b71dc70ec6c252f122b465b13176d55cbd73908d76b841566722f3c07c9ba1",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-dns-04/dns-golden.json",
+      "sha256": "c012d67d502278746a201fe08f2b3bce33e8ee0785bf8527ae446dfbfab52fc5",
       "module": "."
     },
     {
@@ -87,14 +87,14 @@
     },
     {
       "id": "milter-fixture-data",
-      "path": "testdata/conformance/milter/draft-ietf-dkim-dkim2-spec-09/portable-fixtures.json",
-      "sha256": "762f94fcee309e4946e29b9d5df08c5bb28470a392659e7e1b20147cb1a31905",
+      "path": "testdata/conformance/milter/draft-ietf-dkim-dkim2-spec-11/portable-fixtures.json",
+      "sha256": "82ffda8883c65f905e033ddb9fa71886df98c4a39fe3366d327bf91932de8257",
       "module": "testdata/conformance"
     },
     {
       "id": "milter-fixture-source",
       "path": "cmd/dkim2-milter/internal/integration/milter_fixture_test.go",
-      "sha256": "5a69d187a444b0c8eece6afd44f49a196e0682d660a36cce0b8e6ad526d594f6",
+      "sha256": "3d84f8b75ea0c84a00145c4a6aae5fcb1338b47e5295c2e10afe68fdf10b1e11",
       "module": "cmd/dkim2-milter"
     },
     {
@@ -106,73 +106,73 @@
     {
       "id": "milter-public-peer-source",
       "path": "cmd/dkim2-milter/internal/integration/public_peer_test.go",
-      "sha256": "937b958b1e44206eed6750e50779d8f432dd8ffa9f03953355de456b96716979",
+      "sha256": "9d80ff127f20f6de4069f23894b83035c8aab8b05ca0cd73e2041de87f01742f",
       "module": "cmd/dkim2-milter"
     },
     {
       "id": "openapi-daemon-boundary-source",
       "path": "cmd/dkim2d/internal/httpjson/dkim2ctl_integration_test.go",
-      "sha256": "2e98d0d28f77094110f3d8d8817cd3444ba78aa86731a22954876d546f0d8407",
+      "sha256": "88976f422da0f1ced8ae44680db432be0724d3e5ce121f06578a15e123df4e03",
       "module": "cmd/dkim2d"
     },
     {
       "id": "openapi-independent-oracle-source",
       "path": "cmd/dkim2ctl/internal/testclient/public_socket_test.go",
-      "sha256": "22648dde2ee5edb67820d2a02503ff0fa397ce8d5d62b1a50803f483fb64f211",
+      "sha256": "35d8af1df4e54810600c7654e53ef3c07d352908f24cc6cb60610872d790b636",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-invalid-json-source",
       "path": "cmd/dkim2d/internal/httpjson/json_preflight_test.go",
-      "sha256": "65ec208484d0d49cf2e6105bd220e563b98daf4b56ea493a3cca81cd1c0f3f8a",
+      "sha256": "9c2f93f693a3df2aa441410e1ca14a1793cb93cd8952cc97467d35380eecbe9f",
       "module": "cmd/dkim2d"
     },
     {
       "id": "openapi-negative-source",
       "path": "cmd/dkim2ctl/internal/testclient/negative_test.go",
-      "sha256": "a3f8f3a526042df5b8832135d5444993591aec823aa835df40aba8316fd53ec1",
+      "sha256": "ac8c8a626ca9dd90432734469ea7e514edd36649c884474faf63c72e678dee29",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-operation-source",
       "path": "cmd/dkim2ctl/internal/testclient/operations_test.go",
-      "sha256": "ebf9c52f32ac2694f3aaca42d5fce84541ded3f1242fcd88f68752b4c866db20",
+      "sha256": "6fcabca7da5cd428634fee84799878183738be3696cb3deba12d243b6d353b49",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-process-negative-fixture",
-      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-09/process-negative.json",
-      "sha256": "665f3a75c59198ab04fd99909eb5de91af13e5457fe24920ed803c0076d3d0cd",
+      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-11/process-negative.json",
+      "sha256": "035c46f6ef76907b29e8a8b691069bb6c35865c86da3c525ba4d93ed3db9c189",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-process-report-fixture",
-      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-09/process-report.json",
-      "sha256": "a4ffa1a2e98b082081139ea64dafdfef94561899c1e98fa5a17ff59ee4a911ff",
+      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-11/process-report.json",
+      "sha256": "5ae2caaa7526f248999b43d0968c69093712772028d4fd1b5f716aa26ca89d05",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-revise-fixture",
-      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-09/revise.json",
-      "sha256": "01962c15e92779348d1278210f853daa3035065f623b94790c47f01ea1d05f04",
+      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-11/revise.json",
+      "sha256": "ba6e751dc67abda0c4a38ee1d529cb464cd4bc77fd4083b69cd3289a6f3e0d14",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-route-negative-fixture",
-      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-09/route-negative.json",
-      "sha256": "9a340937929b5bd2f998a75ec88fd6b738aee65cbc1539064b0f7e92f7f229ce",
+      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-11/route-negative.json",
+      "sha256": "d16ccc8b80df3adff859eb6548e1dc2e7c0a5ce49bc7a89e664e967362554680",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-sign-fixture",
-      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-09/sign.json",
-      "sha256": "1c83bd78a8b14ca4cd689535ee758c5883998dd8980448db8a79c86412e2dcb8",
+      "path": "cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-11/sign.json",
+      "sha256": "924fd2a77af45ca90de717d189afb911af75adfaaa3bbf5aad5a21031b6b0723",
       "module": "cmd/dkim2ctl"
     },
     {
       "id": "openapi-wire-response-source",
       "path": "cmd/dkim2d/internal/httpjson/http_wire_response.go",
-      "sha256": "e6ba865403264b03c4968e9b8fd6094804927b35bb8aa14e162ae5fc589ce6e6",
+      "sha256": "10c959a752ba5628a3ca8c5d2f82b82cd9e794b7aec33abc619e0a2fe0e750bc",
       "module": "cmd/dkim2d"
     },
     {
@@ -208,13 +208,13 @@
     {
       "id": "postfix-qualification-runner",
       "path": "contrib/qualification/postfix-milter/run.sh",
-      "sha256": "963d7a8c22a558dd32331085674c4d702b3fc6e2a2d97e1f0f9acdf601c93729",
+      "sha256": "068ff55fd12e4c89ec45975e5efbd54fb25b20cc9fe7dee8d05cfbeded1840ab",
       "module": "contrib/qualification/postfix-milter"
     },
     {
       "id": "postfix-qualification-runtime",
       "path": "contrib/qualification/postfix-milter/cmd/qualify/main.go",
-      "sha256": "df8fb0a7406dc5584f28ffb911731e91476fba6f95e0e2e5ae4329ab44c69d84",
+      "sha256": "c872fd75e7c85940a4bf7ea4edae580c78575938a79755c746428ba0c14efda5",
       "module": "contrib/qualification/postfix-milter"
     },
     {
@@ -225,8 +225,8 @@
     },
     {
       "id": "recipe-application",
-      "path": "internal/recipe/testdata/golden/recipe-application-draft-ietf-dkim-dkim2-spec-09.json",
-      "sha256": "ca0e174a0f924a1d2bc4348a025a2e217407e7f7bdc84c9b9f4e17e55ba25e60",
+      "path": "internal/recipe/testdata/golden/recipe-application-draft-ietf-dkim-dkim2-spec-11.json",
+      "sha256": "9db2b9347c3bd77f5ee3ed0a77131e53f4c206ad840f8850e50710701692429b",
       "module": "."
     },
     {
@@ -243,8 +243,8 @@
     },
     {
       "id": "recipe-generation",
-      "path": "internal/recipe/testdata/golden/recipe-generation-draft-ietf-dkim-dkim2-spec-09.json",
-      "sha256": "1b670a59c08717db732e9e0dac4987870870dfca31012cc745751728333c8d26",
+      "path": "internal/recipe/testdata/golden/recipe-generation-draft-ietf-dkim-dkim2-spec-11.json",
+      "sha256": "399e0480dc6ba82712658db3cdb2ec59226131f082da028f96af86dc71d26d63",
       "module": "."
     },
     {
@@ -268,13 +268,13 @@
     {
       "id": "redis-replay-source",
       "path": "cmd/dkim2d/internal/replay/redisstore/real_redis_integration_test.go",
-      "sha256": "ffc5b1be383e9e0f3cd9aa89aef08dae541c488ff8478458606187609d6925e9",
+      "sha256": "93a28a4c279bb4925092efa45292d4b58970ae9052b1b71c6ac0d13238cb3043",
       "module": "cmd/dkim2d"
     },
     {
       "id": "replay-deriver-source",
       "path": "internal/replay/deriver_test.go",
-      "sha256": "09b309ad1e3907208e25683bc74ad42e310c65774e7a4bfd1c4c6aea31dd7f15",
+      "sha256": "ba4609e16ccf7df7a7c886fc6c43b608047facc5fb3386e7e36817235b23747f",
       "module": "."
     },
     {
@@ -303,20 +303,20 @@
     },
     {
       "id": "signing-custody",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/custody-crypto-golden.json",
-      "sha256": "9a7dfcd62a56554dd8d60705a7985fc6c4a951898ef94baf83cfb25a8668bd48",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/custody-crypto-golden.json",
+      "sha256": "530b5dbaf8efc96a14b695dcd4fdc5d2c6a8d5068b34a8e75e21e158be1e5ecc",
       "module": "."
     },
     {
       "id": "signing-dsn-propagation",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/dsn-propagation-golden.json",
-      "sha256": "040f1df596705402e02dd8283ff784d4a77a610ae9ca98b38b79a17ef9c1f4f3",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/dsn-propagation-golden.json",
+      "sha256": "06f5e05be25e15ec7a8bcf0df274983d4a945666831d3e8b3475b2b26eb4d8b1",
       "module": "."
     },
     {
       "id": "signing-facade-source",
       "path": "signing_facade_test.go",
-      "sha256": "a2e7002214db202621423e672edd096477cc7c0aaf2d27fcb42ce244b3048151",
+      "sha256": "0968c521c10952e63fc8e7f4d1acaca2eb37ce2c4b03303e0a374cab0606cce3",
       "module": "."
     },
     {
@@ -345,14 +345,14 @@
     },
     {
       "id": "signing-provenance",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/README.md",
-      "sha256": "c8a7653423be9a72d58b7f4e98baf4d9baadf16685dc748992464d53749194c2",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/README.md",
+      "sha256": "f968fd2a839507daa4783bcbeff14c399b89ab22fe33078d9caaa0deb677b815",
       "module": "."
     },
     {
       "id": "signing-public",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/signing-golden.json",
-      "sha256": "94e5b17e9b75cb7f534d5ba5523ebe762627d54f3b1e1da0c27341df58d01f20",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/signing-golden.json",
+      "sha256": "4152439e11db89c75230c9d9f6e317c7c2cd71de4ab36f068569f59a5e682b34",
       "module": "."
     },
     {
@@ -364,12 +364,12 @@
     {
       "id": "signing-revision-source",
       "path": "internal/signing/revision_test.go",
-      "sha256": "d1eeb96cb4c1235eddc15b3babf863c31b0e583c606c3e89e0c81eea0a8e0bca",
+      "sha256": "a97339f200cf03f9c45f611cf90c127778147f77214d1479569c1caff7c35b79",
       "module": "."
     },
     {
       "id": "signing-test-key",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/signing-test-rsa.pem",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/signing-test-rsa.pem",
       "sha256": "64f74e6f8f7e6f8c1721aaff1ac05c429caa2831d65796e98052f5ff84e3c3d3",
       "module": "."
     },
@@ -405,14 +405,14 @@
     },
     {
       "id": "verification-public",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/public-golden.json",
-      "sha256": "93a6b9fcb3e16cff12d833551c4476147fd3a09f7663802ff81e15cab7fe8a2d",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/public-golden.json",
+      "sha256": "4ec2ef11ab8946544d57bb9d30f8fcc8aebffcd5554349ef789081cb48cee9ee",
       "module": "."
     },
     {
       "id": "verification-received-dsn",
-      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/received-dsn-golden.json",
-      "sha256": "ecb48b0feb2353c5228ba775617e5e78ec84939c76f08c8bf25233b5bf1e66ce",
+      "path": "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/received-dsn-golden.json",
+      "sha256": "3e929933d683ff874b8c2b61b85243f4bcedb4716a4e8e778e4e3fbe5cb3dcea",
       "module": "."
     }
   ],
@@ -422,7 +422,7 @@
       "case_id": "body-hash-input",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 6.1 and 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 6.1 and 12.8"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -438,7 +438,7 @@
       "case_id": "draft04-to-draft09-header-boundary",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 6.2"
+        "draft-ietf-dkim-dkim2-spec-11 Section 6.2"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -454,7 +454,7 @@
       "case_id": "draft09-digest-algorithms",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1, 9.3, and 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1, 9.3, and 12.8"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -470,7 +470,7 @@
       "case_id": "draft09-header-exclusions",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 6.2"
+        "draft-ietf-dkim-dkim2-spec-11 Section 6.2"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -486,7 +486,7 @@
       "case_id": "draft09-to-draft04-header-boundary",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 6.2"
+        "draft-ietf-dkim-dkim2-spec-11 Section 6.2"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -502,7 +502,7 @@
       "case_id": "header-hash-input",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 4, 6.2, and 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 4, 6.2, and 12.8"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -518,7 +518,7 @@
       "case_id": "signature-input",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Section 12.8"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -534,7 +534,7 @@
       "case_id": "dns-negative-record-states",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-dns-03 Sections 2.4 through 4.7"
+        "draft-ietf-dkim-dkim2-dns-04 Sections 2.4 through 4.7"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -550,7 +550,7 @@
       "case_id": "dns-records",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-dns-03 Sections 2.4 through 4.7"
+        "draft-ietf-dkim-dkim2-dns-04 Sections 2.4 through 4.7"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -566,7 +566,7 @@
       "case_id": "draft09-dual-hash",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1 and 9.3"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1 and 9.3"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -582,7 +582,7 @@
       "case_id": "draft09-duplicate-extension-hash",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1 and 9.3"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1 and 9.3"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -598,7 +598,7 @@
       "case_id": "draft09-duplicate-hash",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1 and 9.3"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1 and 9.3"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -614,7 +614,7 @@
       "case_id": "draft09-hash-name-case-sensitive",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 2.14 and 9.3"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 2.14 and 9.3"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -630,7 +630,7 @@
       "case_id": "draft09-sha512",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1 and 9.3"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1 and 9.3"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -712,7 +712,7 @@
       "case_id": "null-sender-delivery-status-unchanged",
       "class": "adapter_contract",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 16.2",
+        "draft-ietf-dkim-dkim2-spec-11 Section 16.2",
         "docs/specs/implementation/milter-adapter.md Datasource And Private Signing Backend"
       ],
       "provenance": "regression_reproducer",
@@ -1028,7 +1028,7 @@
       "case_id": "draft09-invalid-recipe-json",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Section 14.2"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1044,7 +1044,7 @@
       "case_id": "projection-modes",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 13",
+        "draft-ietf-dkim-dkim2-spec-11 Section 13",
         "docs/specs/implementation/policy-engine.md Policy Projection"
       ],
       "provenance": "manual_derivation",
@@ -1153,7 +1153,7 @@
       "case_id": "utf8-binary",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 2.9",
+        "draft-ietf-dkim-dkim2-spec-11 Section 2.9",
         "docs/ARCHITECTURE.md Precision Before Convenience"
       ],
       "provenance": "manual_derivation",
@@ -1170,7 +1170,7 @@
       "case_id": "application",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 5 and 9.2",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 5 and 9.2",
         "docs/specs/implementation/recipe-application.md Application Contract"
       ],
       "provenance": "manual_derivation",
@@ -1187,7 +1187,7 @@
       "case_id": "draft09-binary-data-negative",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 5"
+        "draft-ietf-dkim-dkim2-spec-11 Section 5"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1203,7 +1203,7 @@
       "case_id": "draft09-binary-data-step",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 5"
+        "draft-ietf-dkim-dkim2-spec-11 Section 5"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1219,7 +1219,7 @@
       "case_id": "draft09-lowercase-json-keys",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 5"
+        "draft-ietf-dkim-dkim2-spec-11 Section 5"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1235,7 +1235,7 @@
       "case_id": "draft09-lowercase-recipe",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 5.1"
+        "draft-ietf-dkim-dkim2-spec-11 Section 5.1"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1251,7 +1251,7 @@
       "case_id": "draft09-nonlowercase-recipe",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 5.1"
+        "draft-ietf-dkim-dkim2-spec-11 Section 5.1"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1267,7 +1267,7 @@
       "case_id": "draft09-unsigned-header-recipe",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 4 and 5.1"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 4 and 5.1"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1283,7 +1283,7 @@
       "case_id": "generation",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 4 through 9.2",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 4 through 9.2",
         "docs/specs/implementation/recipe-generation.md Generation Contract"
       ],
       "provenance": "manual_derivation",
@@ -1316,7 +1316,7 @@
       "case_id": "parser-negative",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 5 and 9.2",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 5 and 9.2",
         "RFC 8259 Sections 6 and 7"
       ],
       "provenance": "regression_reproducer",
@@ -1494,7 +1494,7 @@
       "case_id": "custody-cryptography",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3 and 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3 and 12.8"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1528,7 +1528,7 @@
       "case_id": "custody-transitions",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 9 through 12.2"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 9 through 12.2"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -1545,7 +1545,7 @@
       "case_id": "draft09-duplicate-selector",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.9 and 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.9 and 14.2"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1561,7 +1561,7 @@
       "case_id": "draft09-optional-final-semicolon",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 8"
+        "draft-ietf-dkim-dkim2-spec-11 Section 8"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1577,7 +1577,7 @@
       "case_id": "draft09-originator-authentic-from",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 12.4"
+        "draft-ietf-dkim-dkim2-spec-11 Section 12.4"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1593,7 +1593,7 @@
       "case_id": "draft09-same-algorithm-pair",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.9 and 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.9 and 14.2"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1609,7 +1609,7 @@
       "case_id": "draft09-third-same-algorithm",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.9 and 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.9 and 14.2"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1625,7 +1625,7 @@
       "case_id": "dsn-propagation-rebuild",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 16.3"
+        "draft-ietf-dkim-dkim2-spec-11 Section 16.3"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -1641,7 +1641,7 @@
       "case_id": "envelope-facade",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.5, 10.6, and 12"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.5, 10.6, and 12"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -1676,7 +1676,7 @@
       "case_id": "local-sha256-output-policy",
       "class": "local_security_policy",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 3",
+        "draft-ietf-dkim-dkim2-spec-11 Section 3",
         "local signing compatibility policy"
       ],
       "provenance": "cross_primitive",
@@ -1693,7 +1693,7 @@
       "case_id": "mldsa44-known-answer",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.4 and 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.5 and 12.8"
       ],
       "provenance": "independent_oracle",
       "runner": "portable_vector",
@@ -1710,7 +1710,7 @@
       "case_id": "next-domain-facade",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.7, 10.8, 12.3, and 7"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.7, 10.8, 12.3, and 7"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1729,7 +1729,7 @@
       "case_id": "null-sender-delivery-status-excluded",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 16.1 and 16.2",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 16.1 and 16.2",
         "RFC 3464 Section 2",
         "RFC 6522 Section 3"
       ],
@@ -1748,7 +1748,7 @@
       "case_id": "null-sender-header-from-facade",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.5 and 10.8",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.5 and 10.8",
         "docs/specs/implementation/milter-adapter.md Datasource And Private Signing Backend"
       ],
       "provenance": "regression_reproducer",
@@ -1766,7 +1766,7 @@
       "case_id": "origin-facade",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10 and 12"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10 and 12"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1785,7 +1785,7 @@
       "case_id": "public-facade",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3 and 12.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3 and 12.8"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1822,7 +1822,7 @@
       "case_id": "revision-facade",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 9 through 12"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 9 through 12"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1841,7 +1841,7 @@
       "case_id": "signature-grammar-negative",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 10"
+        "draft-ietf-dkim-dkim2-spec-11 Section 10"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1857,7 +1857,7 @@
       "case_id": "tag-case-interpretation",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 8, 9, and 10",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 8, 9, and 10",
         "docs/specs/implementation/dkim2-tag-parsers.md Shared Parsing Rules"
       ],
       "provenance": "manual_derivation",
@@ -1874,7 +1874,7 @@
       "case_id": "unchanged-no-redundant-instance",
       "class": "local_security_policy",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 9.2 and 12.1",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 9.2 and 12.1",
         "local minimal-transition policy"
       ],
       "provenance": "cross_primitive",
@@ -1891,8 +1891,8 @@
       "case_id": "composite-algorithm-unsupported",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 3.4",
-        "draft-ietf-dkim-dkim2-dns-03 Section 4"
+        "draft-ietf-dkim-dkim2-spec-11 Section 3.5",
+        "draft-ietf-dkim-dkim2-dns-04 Section 4"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1908,7 +1908,7 @@
       "case_id": "draft09-diagnostics",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Section 14.2"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1924,7 +1924,7 @@
       "case_id": "draft09-dual-mismatch",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1, 9.3, and 14.7"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1, 9.3, and 14.7"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1940,7 +1940,7 @@
       "case_id": "draft09-from-authenticity",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 11 and 14.8"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 11 and 14.8"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -1956,7 +1956,7 @@
       "case_id": "draft09-recipe-less-unchanged",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 9.2, 12.1, and 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 9.2, 12.1, and 14.2"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1972,7 +1972,7 @@
       "case_id": "draft09-recipe-less-unknown-only",
       "class": "documented_interpretation",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 9.2, 12.1, and 14.2"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 9.2, 12.1, and 14.2"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -1988,7 +1988,7 @@
       "case_id": "draft09-same-algorithm-positional",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.9, 14.2, and 14.6"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.9, 14.2, and 14.6"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -2004,7 +2004,7 @@
       "case_id": "draft09-sha512-only",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.1, 9.3, and 14.7"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.1, 9.3, and 14.7"
       ],
       "provenance": "regression_reproducer",
       "runner": "portable_vector",
@@ -2020,7 +2020,7 @@
       "case_id": "mldsa44-phased-deployment",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3.4, 10.9, and 14.6"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3.5, 10.9, and 14.6"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -2036,8 +2036,8 @@
       "case_id": "negative-crypto-dns",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3, 13, 14.5, and 14.6",
-        "draft-ietf-dkim-dkim2-dns-03 Sections 3 through 4.7"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3, 13, 14.5, and 14.6",
+        "draft-ietf-dkim-dkim2-dns-04 Sections 3 through 4.7"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -2053,7 +2053,7 @@
       "case_id": "negative-envelope",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.5, 10.6, 13, and 14",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.5, 10.6, 13, and 14",
         "RFC 5321 Section 4.1.1"
       ],
       "provenance": "manual_derivation",
@@ -2070,7 +2070,7 @@
       "case_id": "negative-hash",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 6, 13, and 14.7"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 6, 13, and 14.7"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -2086,7 +2086,7 @@
       "case_id": "negative-structure",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 4, 9, 10, 13, and 14.2",
+        "draft-ietf-dkim-dkim2-spec-11 Sections 4, 9, 10, 13, and 14.2",
         "RFC 5322 Section 2.2"
       ],
       "provenance": "regression_reproducer",
@@ -2103,7 +2103,7 @@
       "case_id": "negative-time",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 10.4 and 14.3"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 10.4 and 14.3"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",
@@ -2119,7 +2119,7 @@
       "case_id": "public-facade",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Sections 3 through 14"
+        "draft-ietf-dkim-dkim2-spec-11 Sections 3 through 14"
       ],
       "provenance": "cross_primitive",
       "runner": "portable_vector",
@@ -2135,7 +2135,7 @@
       "case_id": "received-dsn-evaluation",
       "class": "draft_normative",
       "authority": [
-        "draft-ietf-dkim-dkim2-spec-09 Section 16.4"
+        "draft-ietf-dkim-dkim2-spec-11 Section 16.4"
       ],
       "provenance": "manual_derivation",
       "runner": "portable_vector",

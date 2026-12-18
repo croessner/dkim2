@@ -13,7 +13,7 @@ import (
 
 // TestDraft09IssueIdentityAndClassBijection freezes current issue identity and manifest linkage.
 func TestDraft09IssueIdentityAndClassBijection(t *testing.T) {
-	const draft09 = "draft-ietf-dkim-dkim2-spec-09"
+	const draft09 = "draft-ietf-dkim-dkim2-spec-11"
 	root := repositoryRoot(t)
 	content, err := os.ReadFile(filepath.Join(root, issuePath))
 	if err != nil {
@@ -38,8 +38,8 @@ func TestLoadIssueLogRejectsUnknownDraft09Section(t *testing.T) {
 	}
 	mutated := strings.Replace(
 		string(content),
-		"Draft-09 Section 1.1",
-		"Draft-09 Section 5.3",
+		"Draft-11 Section 1.1",
+		"Draft-11 Section 5.3",
 		1,
 	)
 	if _, err := LoadIssueLog([]byte(mutated)); err == nil || err.Error() != "issues_section" {
@@ -63,7 +63,7 @@ func TestDraft09MigrationIssueAuthorityBindings(t *testing.T) {
 		if issue.ID != "DKIM2-ISSUE-0017" {
 			continue
 		}
-		if !slices.Equal(issue.Sections, []string{"Draft-09 Sections 9.2, 12.1, and 14.2"}) ||
+		if !slices.Equal(issue.Sections, []string{"Draft-11 Sections 9.2, 12.1, and 14.2"}) ||
 			!slices.Equal(issue.ConformanceCases, []string{
 				"verification/draft09-recipe-less-unchanged",
 				"verification/draft09-recipe-less-unknown-only",

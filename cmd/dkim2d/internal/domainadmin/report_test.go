@@ -30,12 +30,12 @@ func TestDomainReportsHaveClosedBoundedMachineAndHumanSchemas(t *testing.T) {
 	if err != nil {
 		t.Fatal("encode bounded machine report")
 	}
-	want := "{\"schema\":\"dkim2-domain-report-v1\",\"tool_version\":\"test-version\",\"command\":\"activate\",\"state\":\"activated\",\"backend\":\"ldap\",\"expected_current_generation\":7,\"current_generation\":8,\"candidate_generation\":8,\"credential_count\":3,\"rsa_credential_count\":1,\"ed25519_credential_count\":1,\"mldsa44_credential_count\":1,\"plan_complete\":true,\"runtime_smoke_required\":true,\"result\":\"success\",\"failure\":\"none\"}\n"
+	want := "{\"schema\":\"dkim2-domain-report-v1\",\"tool_version\":\"test-version\",\"command\":\"activate\",\"state\":\"activated\",\"backend\":\"ldap\",\"expected_current_generation\":7,\"current_generation\":8,\"candidate_generation\":8,\"credential_count\":3,\"rsa_credential_count\":1,\"ed25519_credential_count\":1,\"p384_credential_count\":0,\"mldsa44_credential_count\":1,\"plan_complete\":true,\"runtime_smoke_required\":true,\"result\":\"success\",\"failure\":\"none\"}\n"
 	if string(machine) != want {
 		t.Fatal("machine report schema drifted")
 	}
 	var decoded map[string]any
-	if json.Unmarshal(machine, &decoded) != nil || len(decoded) != 16 {
+	if json.Unmarshal(machine, &decoded) != nil || len(decoded) != 17 {
 		t.Fatal("machine report admitted an unknown field")
 	}
 	human, err := EncodeReport(report, false, 4096)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto"
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"crypto/rand"
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"sync"
 	"time"
 
@@ -253,6 +255,14 @@ func signPrivateCredential(
 		signature, err = rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest)
 	case ed25519.PrivateKey:
 		signature = ed25519.Sign(key, digest)
+	case *ecdsa.PrivateKey:
+		var r, s *big.Int
+		r, s, err = ecdsa.Sign(rand.Reader, key, digest)
+		if err == nil {
+			signature = make([]byte, 96)
+			r.FillBytes(signature[:48])
+			s.FillBytes(signature[48:])
+		}
 	case *mldsa.PrivateKey:
 		// Hedged (randomized) pure ML-DSA.Sign over the complete Section 12.8
 		// input with the "DKIM2" context string; SignDeterministic is never
@@ -541,6 +551,11 @@ func pemDecode(encoded []byte) (*decodedPEM, []byte) {
 // owns are cleared (documented zeroization gap).
 func clearPrivateKey(key crypto.PrivateKey) {
 	switch typed := key.(type) {
+	case *ecdsa.PrivateKey:
+		if typed != nil {
+			// Discard the private scalar reference. Go exposes no supported mutable scalar.
+			*typed = ecdsa.PrivateKey{}
+		}
 	case ed25519.PrivateKey:
 		clear(typed)
 	case *rsa.PrivateKey:

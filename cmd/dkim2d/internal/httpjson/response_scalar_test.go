@@ -19,7 +19,7 @@ type scalarMappingCase[Input comparable, Output comparable] struct {
 // TestDraft09VersionAndProtocolReasons proves the generated contract and the
 // domain mapper expose the complete Draft-09 permanent-error vocabulary.
 func TestDraft09VersionAndProtocolReasons(t *testing.T) {
-	if !generated.DraftIetfDkimDkim2Spec09.Valid() ||
+	if !generated.DraftIetfDkimDkim2Spec11.Valid() ||
 		generated.DraftVersion("draft-ietf-dkim-dkim2-spec-04").Valid() ||
 		generated.DraftVersion(futureMappingValue).Valid() {
 		t.Fatal("generated Draft-09 enum is not closed")

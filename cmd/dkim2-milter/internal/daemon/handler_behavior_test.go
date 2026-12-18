@@ -108,7 +108,7 @@ func TestHandlerUsesExactInboundGeneratedOperation(t *testing.T) {
 		reporting, _ := document["reporting"].(map[string]any)
 		recipients, _ := smtpInput["rcpt_to"].([]any)
 		if document["api_version"] != "v1" ||
-			document["draft"] != "draft-ietf-dkim-dkim2-spec-09" ||
+			document["draft"] != "draft-ietf-dkim-dkim2-spec-11" ||
 			messageInput["fidelity"] != "milter_reconstructed_crlf" ||
 			messageInput["raw_rfc5322_base64"] != expectedRaw ||
 			smtpInput["mail_from"] != "<a@example.test>" ||
@@ -416,7 +416,7 @@ func TestHandlerNonOKResponseIsContractFailure(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = io.WriteString(writer, `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09","code":"service_unavailable","category":"availability"}`)
+		_, _ = io.WriteString(writer, `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-11","code":"service_unavailable","category":"availability"}`)
 	}))
 	defer server.Close()
 	handler, err := NewHandler(
@@ -914,7 +914,7 @@ func validOperationResponse(operation generated.OperationResponseOperation) gene
 	return generated.OperationResponse{
 		Actions: generated.ActionPlan{}, ApiVersion: generated.V1,
 		Disposition: generated.DispositionReject,
-		Draft:       generated.DraftIetfDkimDkim2Spec09,
+		Draft:       generated.DraftIetfDkimDkim2Spec11,
 		Operation:   operation, Result: generated.OperationResponseResultFail,
 	}
 }
@@ -928,7 +928,7 @@ func validProcessResponse() generated.ProcessResponse {
 		}},
 		ApiVersion:  generated.V1,
 		Disposition: generated.DispositionAccept,
-		Draft:       generated.DraftIetfDkimDkim2Spec09,
+		Draft:       generated.DraftIetfDkimDkim2Spec11,
 		Authentication: generated.AuthenticationResult{
 			PrimaryReason: generated.AuthenticationResultPrimaryReasonNone,
 			State:         generated.PASS,
@@ -972,7 +972,7 @@ func TestDraft09PermanentReasonsDoNotTempfail(t *testing.T) {
 		value := validProcessResponse()
 		value.Actions = generated.ActionPlan{}
 		value.Disposition = generated.DispositionReject
-		value.Draft = generated.DraftIetfDkimDkim2Spec09
+		value.Draft = generated.DraftIetfDkimDkim2Spec11
 		value.Verification.State = generated.PERMERROR
 		value.Verification.PrimaryReason = reason
 		value.Authentication.State = generated.PERMERROR
@@ -1113,5 +1113,43 @@ func TestProcessMappingMarksTemporaryKeyTempfail(t *testing.T) {
 		if err != nil || result.Outcome != milter.DispositionTempfail || result.TemporaryKey != testCase.want {
 			t.Fatalf("reason %q mapped temporaryKey=%t error=%v", testCase.reason, result.TemporaryKey, err)
 		}
+	}
+}
+
+// TestLocalPassPolicyCoherence rejects a local-only reason hidden inside full verification.
+func TestLocalPassPolicyCoherence(t *testing.T) {
+	value := validProcessResponse()
+	value.Policy.PrimaryReason = generated.ProtocolLocalpass
+	if validProcessOutcomeMatrix(&value) {
+		t.Error("PASS accepted a LOCALPASS primary reason")
+	}
+	value = validProcessResponse()
+	value.Policy.Findings = append(value.Policy.Findings, generated.PolicyFinding{Reason: generated.ProtocolLocalpass, Severity: generated.Info})
+	if validProcessOutcomeMatrix(&value) {
+		t.Error("PASS accepted a hidden LOCALPASS finding")
+	}
+	value = validProcessResponse()
+	value.Verification.State = generated.LOCALPASS
+	value.Authentication.State = generated.LOCALPASS
+	value.Verification.HistoricalContent = generated.VerificationResultHistoricalContentPartial
+	value.VerifierProjection = nil
+	value.Actions = nil
+	value.Replay.Class = generated.NotChecked
+	value.Policy.PrimaryReason = generated.ProtocolLocalpass
+	value.Policy.Findings[0].Reason = generated.ProtocolLocalpass
+	if !validProcessOutcomeMatrix(&value) {
+		t.Error("coherent LOCALPASS rejected")
+	}
+	value.Policy.Mode = generated.Testing
+	value.Policy.PrimaryReason = generated.TestingModeObserve
+	value.Policy.Verdict = generated.PolicyResultVerdictContinue
+	value.Disposition = generated.DispositionContinue
+	value.Policy.Findings = append(value.Policy.Findings, generated.PolicyFinding{Reason: generated.TestingModeObserve, Severity: generated.Warning})
+	if !validProcessOutcomeMatrix(&value) {
+		t.Error("testing LOCALPASS rejected")
+	}
+	value.Policy.Findings[0].Reason = generated.ProtocolPass
+	if validProcessOutcomeMatrix(&value) {
+		t.Error("testing concealed a contradictory PASS finding")
 	}
 }

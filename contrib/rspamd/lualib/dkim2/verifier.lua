@@ -13,7 +13,7 @@ local lua_util = require 'lua_util'
 local ucl = require 'ucl'
 
 local API_VERSION = 'v1'
-local DRAFT = 'draft-ietf-dkim-dkim2-spec-09'
+local DRAFT = 'draft-ietf-dkim-dkim2-spec-11'
 local PROJECTION_SCHEMA = 'dkim2.verifier-projection.v1'
 local PROCESS_PATH = '/v1/process'
 local MAX_MESSAGE_BYTES = 33554432
@@ -26,7 +26,7 @@ local DEFAULT_TIMEOUT = 2.0
 local symbols = {
   check = 'DKIM2_CHECK',
   not_applicable = 'DKIM2_NOT_APPLICABLE',
-  pass = 'DKIM2_PASS',
+  pass = 'DKIM2_PASS', localpass = 'DKIM2_LOCALPASS',
   fail = 'DKIM2_FAIL',
   permerror = 'DKIM2_PERMERROR',
   temperror = 'DKIM2_TEMPERROR',
@@ -94,14 +94,14 @@ local allowed_settings = {
 }
 
 local verification_states = {
-  PASS = true,
+  PASS = true, LOCALPASS = true,
   FAIL = true,
   PERMERROR = true,
   TEMPERROR = true,
 }
 
 local authentication_results = {
-  PASS = 'pass',
+  PASS = 'pass', LOCALPASS = 'localpass',
   FAIL = 'fail',
   PERMERROR = 'permerror',
   TEMPERROR = 'temperror',
@@ -150,7 +150,7 @@ authentication_reasons.replay_indeterminate = true
 authentication_reasons.replay_evidence_unavailable = true
 
 local policy_reasons = {
-  protocol_pass = true, protocol_fail = true, protocol_permerror = true,
+  protocol_pass = true, protocol_localpass = true, protocol_fail = true, protocol_permerror = true,
   protocol_temperror = true, permissive_override = true, testing_mode_observe = true,
   feedback_requested = true, feedback_relay_selected = true, feedhere_inert = true, exploded_reported = true,
 }
@@ -328,12 +328,50 @@ local function exact_keys(value, required, optional)
   return true
 end
 
+-- local_policy_consistent binds local-only evidence even when testing overrides the verdict.
+local function local_policy_consistent(policy, state)
+  local local_only = state == 'LOCALPASS'
+  local testing = policy.mode == 'testing'
+  if local_only then
+    if testing then
+      if policy.primary_reason ~= 'testing_mode_observe' or policy.verdict ~= 'continue' or
+          #policy.findings < 2 then return false end
+    elseif policy.primary_reason ~= 'protocol_localpass' or policy.verdict ~= 'accept' then
+      return false
+    end
+  elseif policy.primary_reason == 'protocol_localpass' then
+    return false
+  end
+  for i, finding in ipairs(policy.findings) do
+    if local_only and i == 1 then
+      if finding.reason ~= 'protocol_localpass' or finding.severity ~= 'info' or finding.sequence then return false end
+    elseif local_only and testing and i == 2 then
+      if finding.reason ~= 'testing_mode_observe' or finding.severity ~= 'warning' or finding.sequence then return false end
+    elseif finding.reason == 'protocol_localpass' or local_only and
+        (finding.reason:match('^protocol_') or finding.reason == 'testing_mode_observe' or
+          finding.reason == 'permissive_override') then
+      return false
+    end
+  end
+  return true
+end
+
 -- valid_outcome enforces daemon-owned authentication, replay, policy, and disposition coherence.
 local function valid_outcome(value)
   local verification = value.verification.state
   local authentication = value.authentication.state
   local replay = value.replay.class
-  if value.policy.verdict ~= value.disposition then
+  if value.policy.verdict ~= value.disposition or not local_policy_consistent(value.policy, verification) then
+    return false
+  end
+  if verification == 'LOCALPASS' then
+    return authentication == verification and replay == 'not_checked' and
+      value.authentication.primary_reason == 'none' and value.verification.primary_reason == 'none' and
+      value.verification.scope == 'chain' and value.verification.historical_content == 'partial' and
+      value.verification.historical_signatures == 'complete'
+  end
+  if verification == 'PASS' and value.verification.scope == 'chain' and
+      value.verification.historical_content ~= 'complete' then
     return false
   end
   if replay == 'replayed' then
@@ -431,7 +469,7 @@ end
 -- algorithms the daemon verifies; names without a Draft-09 signing
 -- definition never appear.
 local signature_algorithms = {
-  ['rsa-sha256'] = true, ['ed25519-sha256'] = true, mldsa44 = true,
+  ['rsa-sha256'] = true, ['ed25519-sha256'] = true, ['nistp384-sha384'] = true, mldsa44 = true,
 }
 local custody_transitions = {
   origin = true, ordinary = true, next_domain = true, terminal_next_domain = true,
@@ -455,7 +493,7 @@ local function valid_projection_hop(value, expected_sequence)
   if not exact_keys(value, required, {}) or not valid_canonical_uint(value.sequence) or
       tonumber(value.sequence) ~= expected_sequence or not valid_canonical_uint(value.message_instance) or
       not valid_base64_digest(value.hop_binding) or not valid_domain(value.signer_domain) or
-      not sorted_unique_strings(value.signature_algorithms, 3, signature_algorithms) or
+      not sorted_unique_strings(value.signature_algorithms, 4, signature_algorithms) or
       value.signature_state ~= 'pass' or not custody_transitions[value.custody_transition] or
       type(value.feedback) ~= 'boolean' or type(value.feed_here) ~= 'boolean' or
       type(value.exploded) ~= 'boolean' or not recipe_modes[value.recipe_mode] or
@@ -506,7 +544,7 @@ local check_classes = {
   domain_alignment = true, next_domain = true, provider = true, internal_contract = true,
 }
 local signature_set_algorithms = {
-  ['rsa-sha256'] = true, ['ed25519-sha256'] = true, mldsa44 = true, unknown = true,
+  ['rsa-sha256'] = true, ['ed25519-sha256'] = true, ['nistp384-sha384'] = true, mldsa44 = true, unknown = true,
 }
 local signature_set_states = {
   pass = true, fail = true, permerror = true, temperror = true,

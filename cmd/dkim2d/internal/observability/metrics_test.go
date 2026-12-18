@@ -88,8 +88,8 @@ func TestMetricsMaximumClosedCardinalityFitsExpositionCap(t *testing.T) {
 			metrics.HTTPCompleted(operation, status, time.Millisecond)
 		}
 	}
-	for _, result := range []string{valueSuccess, valueFailure, valueTemporary, valueInternal} {
-		for _, verdict := range []string{valuePass, valueFail, valueNeutral, valueTemperror, valuePermerror, valueNone} {
+	for _, result := range []string{valueSuccess, valuePartial, valueFailure, valueTemporary, valueInternal} {
+		for _, verdict := range []string{valuePass, valueLocalPass, valueFail, valueNeutral, valueTemperror, valuePermerror, valueNone} {
 			for _, replay := range []string{valueNotChecked, valueNotEligible, valueDisabled, valueFirstSeen, valueReplayed, valueIndeterminate} {
 				for _, disposition := range []string{"accept", "continue", "reject", "tempfail"} {
 					metrics.ProcessCompleted(
@@ -103,7 +103,7 @@ func TestMetricsMaximumClosedCardinalityFitsExpositionCap(t *testing.T) {
 			}
 		}
 	}
-	for _, verdict := range []string{valuePass, valueFail, valueNeutral, valueTemperror, valuePermerror, valueNone} {
+	for _, verdict := range []string{valuePass, valueLocalPass, valueFail, valueNeutral, valueTemperror, valuePermerror, valueNone} {
 		for _, reason := range []string{valueNone, valueProtocol, valuePolicy, valueAvailability, valueInternal} {
 			for _, mode := range []string{valueStrict, valuePermissive, valueTesting} {
 				metrics.PolicyCompleted(verdict, reason, mode)
@@ -261,5 +261,24 @@ func TestReadinessGaugeCannotRiseAfterTerminalZero(t *testing.T) {
 	output, err := metrics.Gather()
 	if err != nil || !strings.Contains(string(output), "dkim2d_readiness 0") {
 		t.Fatal("terminal readiness gauge rose again")
+	}
+}
+
+// TestLocalPassTelemetryLabels verifies both process and policy series and the shared span vocabulary.
+func TestLocalPassTelemetryLabels(t *testing.T) {
+	metrics, err := NewMetrics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metrics.ProcessCompleted("partial", "localpass", "not_checked", "accept", time.Millisecond)
+	metrics.PolicyCompleted("localpass", "policy", "strict")
+	data, err := metrics.Gather()
+	if err != nil || bytes.Count(data, []byte(`verdict="localpass"`)) != 2 || !bytes.Contains(data, []byte(`result="partial"`)) || bytes.Contains(data, []byte(`verdict="pass"`)) {
+		t.Error("partial verification missing or classified as PASS")
+	}
+	for key, value := range map[string]string{"dkim2.result": "partial", "dkim2.verdict": "localpass", "dkim2.reason_class": "policy"} {
+		if _, ok := TextSpanFact(key, value); !ok {
+			t.Errorf("span rejects %s", key)
+		}
 	}
 }

@@ -34,6 +34,11 @@ func NewVerifier(provider PublicKeyProvider, options ...VerifierOption) (*Verifi
 	}
 	limits := config.limits
 	serviceConfig := service.DefaultConfig()
+	if config.algorithms != nil {
+		serviceConfig.AlgorithmPolicy = *config.algorithms
+	}
+	serviceConfig.Draft06Bridge = config.bridge06
+	serviceConfig.AllowNullRecipes = config.allowNull
 	if config.clock != nil {
 		serviceConfig.Clock = config.clock.now
 	}
@@ -185,7 +190,7 @@ func verificationEventOutcome(
 		}
 	}
 	switch result.State() {
-	case ResultStatePASS:
+	case ResultStatePASS, ResultStateLOCALPASS:
 		return ObservationResultSuccess, ObservationReasonNone, ObservationErrorNone
 	case ResultStateTEMPERROR:
 		return ObservationResultTemporary, ObservationReasonUnavailable, ObservationErrorTemporary

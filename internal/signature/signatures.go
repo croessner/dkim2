@@ -24,6 +24,8 @@ const (
 // mldsa44); rsa-sha256 and unknown algorithms report false.
 func fixedSignatureBytes(algorithm Algorithm) (int, bool) {
 	switch algorithm {
+	case AlgorithmNISTP384SHA384:
+		return 96, true
 	case AlgorithmEd25519SHA256:
 		return ed25519SignatureBytes, true
 	case AlgorithmMLDSA44:

@@ -187,6 +187,16 @@ One fresh registry registers only:
 | `dkim2d_replay_coordinate_duration_seconds` | histogram | replay_state |
 | `dkim2d_observation_dropped_total` | counter | signal,reason_class |
 
+A locally accepted Null Recipe yields `result=partial` and
+`verdict=localpass` on the process counter, structured process event and
+process span. The process duration histogram uses `result=partial`.
+Policy decisions carry `verdict=localpass` and the existing
+`reason_class=policy`. The policy event also reports `result=partial`.
+The corresponding span attributes use the `dkim2.` prefix.
+Only full verification contributes to `verdict=pass`. LOCALPASS leaves
+replay at `not_checked`. No new label names or message-derived values
+are admitted.
+
 Allowed labels are exactly those named above; all values are literal closed
 enums. HTTP/process buckets are `.005,.01,.025,.05,.1,.25,.5,1,2.5,5,10,30,60`
 seconds; DNS/replay buckets are

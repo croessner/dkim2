@@ -3,6 +3,7 @@ package dkim2
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"crypto/rsa"
@@ -28,6 +29,8 @@ const (
 	AlgorithmRSASHA256 Algorithm = "rsa-sha256"
 	// AlgorithmEd25519SHA256 identifies Ed25519-SHA256 verification.
 	AlgorithmEd25519SHA256 Algorithm = "ed25519-sha256"
+	// AlgorithmNISTP384SHA384 identifies ECDSA over SHA-384 on P-384.
+	AlgorithmNISTP384SHA384 Algorithm = "nistp384-sha384"
 	// AlgorithmMLDSA44 identifies Draft-09 Section 3.4 pure ML-DSA-44
 	// signing and verification with the "DKIM2" context string.
 	AlgorithmMLDSA44 Algorithm = "mldsa44"
@@ -38,7 +41,7 @@ const (
 // Known reports whether the algorithm is in the closed public vocabulary.
 func (a Algorithm) Known() bool {
 	switch a {
-	case AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmMLDSA44, AlgorithmUnknown:
+	case AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmNISTP384SHA384, AlgorithmMLDSA44, AlgorithmUnknown:
 		return true
 	default:
 		return false
@@ -174,6 +177,7 @@ type publicKeyResultState struct {
 	rsaKey     *rsa.PublicKey
 	ed25519Key ed25519.PublicKey
 	// mldsa44Key holds the validated raw 1312-octet FIPS 204 encoding.
+	p384Key    *ecdsa.PublicKey
 	mldsa44Key []byte
 }
 
@@ -193,6 +197,24 @@ func FoundEd25519PublicKey(key ed25519.PublicKey) PublicKeyResult {
 		algorithm:  AlgorithmEd25519SHA256,
 		ed25519Key: ed25519.PublicKey(bytes.Clone(key)),
 	}}
+}
+
+// FoundP384PublicKey snapshots a validated P-384 point.
+func FoundP384PublicKey(key *ecdsa.PublicKey) PublicKeyResult {
+	detached, ok := cryptodkim2.ClonePublicKey(key).(*ecdsa.PublicKey)
+	if !ok {
+		return InvalidPublicKey(AlgorithmNISTP384SHA384)
+	}
+	return PublicKeyResult{state: &publicKeyResultState{status: PublicKeyStatusFound, algorithm: AlgorithmNISTP384SHA384, p384Key: detached}}
+}
+
+// P384PublicKey returns a detached public point.
+func (r PublicKeyResult) P384PublicKey() (*ecdsa.PublicKey, bool) {
+	if r.state == nil {
+		return nil, false
+	}
+	key, ok := cryptodkim2.ClonePublicKey(r.state.p384Key).(*ecdsa.PublicKey)
+	return key, ok
 }
 
 // FoundMLDSA44PublicKey constructs a found mldsa44 result from the raw
@@ -305,6 +327,9 @@ func (r PublicKeyResult) PublicKeySPKI() ([]byte, bool) {
 		return encoded, err == nil
 	case r.state.ed25519Key != nil:
 		encoded, err := x509.MarshalPKIXPublicKey(r.state.ed25519Key)
+		return encoded, err == nil
+	case r.state.p384Key != nil:
+		encoded, err := x509.MarshalPKIXPublicKey(r.state.p384Key)
 		return encoded, err == nil
 	case r.state.mldsa44Key != nil:
 		key, err := mldsa.NewPublicKey(mldsa.MLDSA44(), r.state.mldsa44Key)

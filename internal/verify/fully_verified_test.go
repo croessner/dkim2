@@ -11,10 +11,15 @@ import (
 // body_history_unavailable and issues no proof, while the same history with
 // a complete body Recipe stays verified.
 func TestRevisionProofRefusesNullBodyRecipeHistory(t *testing.T) {
-	complete := newCurrentHistoryVerificationFixture(t, `{"h":{"subject":[{"d":["previous"]}]},"b":[{"d":["previous"]}]}`)
+	complete := newCurrentHistoryVerificationFixture(t, `{"h":{"from":[{"d":["original@example.test"]}],"subject":[{"d":["previous"]}]},"b":[{"d":["previous"]}]}`)
 	outcome, proof, err := mustVerifierForFixture(t, complete).VerifyRevisionProof(context.Background(), Request{Message: complete.message, Envelope: matchingEnvelope()})
 	if err != nil || outcome != RevisionProofVerified || !proof.Valid() || proof.Facts().HistoryHasUnavailableBody() {
 		t.Fatalf("complete history = %q/%t/%v", outcome, proof.Valid(), err)
+	}
+	unchanged := newCurrentHistoryVerificationFixture(t, `{"h":{"subject":[{"d":["previous"]}]},"b":[{"d":["previous"]}]}`)
+	outcome, proof, err = mustVerifierForFixture(t, unchanged).VerifyRevisionProof(t.Context(), Request{Message: unchanged.message, Envelope: matchingEnvelope()})
+	if err != nil || outcome != RevisionProofInvalidRecipe || proof.Valid() {
+		t.Fatal("unchanged From accepted")
 	}
 	null := newCurrentHistoryVerificationFixture(t, `{"h":{"subject":[{"d":["previous"]}]},"b":null}`)
 	outcome, proof, err = mustVerifierForFixture(t, null).VerifyRevisionProof(context.Background(), Request{Message: null.message, Envelope: matchingEnvelope()})

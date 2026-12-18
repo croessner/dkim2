@@ -13,7 +13,7 @@ const (
 	maxDraftVersionBytes   = 128
 
 	supportedAPIVersion   = "v1"
-	supportedDraftVersion = "draft-ietf-dkim-dkim2-spec-09"
+	supportedDraftVersion = "draft-ietf-dkim-dkim2-spec-11"
 	jsonDraftMember       = "draft"
 
 	jsonPreflightErrorDescription = "http-json lexical preflight failure"

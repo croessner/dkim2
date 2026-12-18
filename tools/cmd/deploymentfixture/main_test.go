@@ -298,7 +298,7 @@ func dnsQuery(t *testing.T, owner string, queryType uint16) []byte {
 // testPublicRecord creates one exact matching SPKI and DNS RSA record.
 func testPublicRecord(t *testing.T, selector, domain string) publicKeyRecord {
 	t.Helper()
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	key, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal(err)
 	}

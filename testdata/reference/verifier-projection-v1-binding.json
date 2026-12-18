@@ -1,6 +1,6 @@
 {
   "schema": "dkim2.verifier-projection.v1",
-  "draft": "draft-ietf-dkim-dkim2-spec-09",
+  "draft": "draft-ietf-dkim-dkim2-spec-11",
   "binding_algorithm": "sha-256",
   "hop": {
     "sequence": 1,
@@ -26,7 +26,7 @@
   "expected": {
     "recipe_descriptor_digest_base64": "sciPR7Tn1MkjmO+sjFlTgwkNuFWcwbygwqnUTvzXqu4=",
     "hop_content_digest_base64": "okySfZTmPTFr1l2nggd9U1qJzuHjjLuVJjxE0aqTs68=",
-    "projection_binding_base64": "diV7K+K/k7d95HfUZyOEnCVpy+VmM4gvgMr+AgE8LEs=",
-    "hop_binding_base64": "RrGPdmkRhQBRWPfcE6B94JK+/AE5MtJYrnkPREfUTww="
+    "projection_binding_base64": "n7ix6EyjfnSp/nFytHuZhljAqztnAKkw8CHcsuB4rc0=",
+    "hop_binding_base64": "vNhn+2vefnCJ8BR9g47iRtcv206pYVDvlOgZ16vg46c="
   }
 }

@@ -11,8 +11,8 @@ import (
 )
 
 // TestCustodyRejectsRSAKeysBelowSigningFloor proves loaded signing custody
-// keys, native datasource key material, and generated keys below 2048 bits
-// fail closed, while a 2048-bit key loads.
+// keys, native datasource key material, and generated keys below 3072 bits
+// fail closed, while a 3072-bit key loads.
 func TestCustodyRejectsRSAKeysBelowSigningFloor(t *testing.T) {
 	for _, bits := range []int{1024, dkim2.MinSigningRSABits} {
 		key, err := rsa.GenerateKey(rand.Reader, bits)

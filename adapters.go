@@ -131,6 +131,8 @@ func preTargetReasonMatchesService(reason policy.PreTargetReason, serviceReason 
 // mapServicePolicyProtocol exhaustively validates the projection protocol class.
 func mapServicePolicyProtocol(state service.State) (policy.ProtocolClass, bool) {
 	switch state {
+	case service.StateLOCALPASS:
+		return policy.ProtocolLOCALPASS, true
 	case service.StatePASS:
 		return policy.ProtocolPASS, true
 	case service.StateFAIL:
@@ -147,6 +149,8 @@ func mapServicePolicyProtocol(state service.State) (policy.ProtocolClass, bool) 
 // adaptState maps the closed internal four-state vocabulary.
 func adaptState(value service.State) (ResultState, bool) {
 	switch value {
+	case service.StateLOCALPASS:
+		return ResultStateLOCALPASS, true
 	case service.StatePASS:
 		return ResultStatePASS, true
 	case service.StateFAIL:

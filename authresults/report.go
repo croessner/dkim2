@@ -26,7 +26,7 @@ func New(authority, result, reason string) (Report, bool) {
 	if reason == noneValue {
 		reason = ""
 	}
-	if reason != "" && (result == "pass" || result == noneValue || !knownReason(reason)) {
+	if reason != "" && (result == "pass" || result == "localpass" || result == noneValue || !knownReason(reason)) {
 		return Report{}, false
 	}
 	return Report{authority: authority, result: result, reason: reason}, true
@@ -85,7 +85,7 @@ func (r Report) Authority() string { return r.authority }
 // states and none for a message carrying no DKIM2 header field at all.
 func knownResult(result string) bool {
 	switch result {
-	case "pass", "fail", "permerror", "temperror", noneValue:
+	case "pass", "localpass", "fail", "permerror", "temperror", noneValue:
 		return true
 	default:
 		return false

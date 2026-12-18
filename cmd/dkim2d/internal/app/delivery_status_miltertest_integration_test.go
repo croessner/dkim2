@@ -551,7 +551,7 @@ func deliveryStatusHarnessResponse(result OperationResult, operationErr error) (
 		}
 	}
 	return generated.OperationResponse{
-		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec09,
+		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec11,
 		Operation:   generated.DeliveryStatus,
 		Result:      generated.OperationResponseResult(result.Result()),
 		Disposition: generated.Disposition(result.Disposition()), Actions: actions,

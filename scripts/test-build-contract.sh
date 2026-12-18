@@ -44,8 +44,8 @@ if grep -E '(^|/)([.]env($|[.])|[.]netrc$|[.]npmrc$|[.]pypirc$|credentials[.]jso
 fi
 
 for forbidden in \
-  'testdata/vectors/draft-ietf-dkim-dkim2-spec-09/signing-test-rsa.pem' \
-  'cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-09/sign.json' \
+  'testdata/vectors/draft-ietf-dkim-dkim2-spec-11/signing-test-rsa.pem' \
+  'cmd/dkim2ctl/testdata/fixtures/draft-ietf-dkim-dkim2-spec-11/sign.json' \
   'cmd/dkim2-milter/internal/integration/milter_fixture_test.go' \
   'cmd/dkim2-dsn-propagator/internal/integration/generated/server.gen.go'; do
   test ! -e "$context/context/$forbidden"

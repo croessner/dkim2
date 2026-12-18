@@ -16,6 +16,7 @@ const (
 	telemetryResultFailure   = "failure"
 	telemetryResultInternal  = "internal"
 	telemetryResultSuccess   = "success"
+	telemetryResultPartial   = "partial"
 	telemetryResultTemporary = "temporary"
 	// telemetryResultNotApplicable records a delivery-status report that
 	// left unsigned under the explicit unsigned-original compatibility policy.
@@ -45,18 +46,7 @@ func verificationObservation(result dkim2.VerifyResult, err error) (string, stri
 	if err != nil || !result.Valid() {
 		return telemetryResultInternal, telemetryVerdictNeutral
 	}
-	switch result.State() {
-	case dkim2.ResultStatePASS:
-		return telemetryResultSuccess, "pass"
-	case dkim2.ResultStateFAIL:
-		return telemetryResultFailure, "fail"
-	case dkim2.ResultStateTEMPERROR:
-		return telemetryResultTemporary, "temperror"
-	case dkim2.ResultStatePERMERROR:
-		return telemetryResultFailure, "permerror"
-	default:
-		return telemetryResultInternal, telemetryVerdictNeutral
-	}
+	return verificationObservationState(result.State())
 }
 
 // replayObservation maps one valid replay outcome into closed labels.
@@ -108,14 +98,17 @@ func observePolicy(
 	if runtime == nil || !decision.Valid() {
 		return
 	}
-	_, verdict := verificationObservationState(decision.VerificationState())
+	result, verdict := verificationObservationState(decision.VerificationState())
+	if result != telemetryResultPartial {
+		result = telemetryResultSuccess
+	}
 	reason := policyReasonClass(decision.VerificationState())
 	mode := policyModeClass(decision.Mode())
 	runtime.Metrics().PolicyCompleted(verdict, reason, mode)
 	runtime.Logger().Info(
 		"process.completed",
 		slog.String("operation", "policy"),
-		slog.String("result", telemetryResultSuccess),
+		slog.String("result", result),
 		slog.String("verdict", verdict),
 		slog.String("reason_class", reason),
 		slog.String("policy_mode", mode),
@@ -125,6 +118,8 @@ func observePolicy(
 // verificationObservationState maps one closed result state without a full result.
 func verificationObservationState(state dkim2.ResultState) (string, string) {
 	switch state {
+	case dkim2.ResultStateLOCALPASS:
+		return telemetryResultPartial, "localpass"
 	case dkim2.ResultStatePASS:
 		return telemetryResultSuccess, "pass"
 	case dkim2.ResultStateFAIL:
@@ -141,6 +136,8 @@ func verificationObservationState(state dkim2.ResultState) (string, string) {
 // policyReasonClass maps protocol outcomes into bounded nonnormative classes.
 func policyReasonClass(state dkim2.ResultState) string {
 	switch state {
+	case dkim2.ResultStateLOCALPASS:
+		return "policy"
 	case dkim2.ResultStatePASS:
 		return "none"
 	case dkim2.ResultStateTEMPERROR:

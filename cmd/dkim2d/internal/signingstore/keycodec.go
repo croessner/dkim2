@@ -3,7 +3,9 @@ package signingstore
 import (
 	"bytes"
 	"crypto"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/x509"
@@ -62,7 +64,7 @@ func custodyAlgorithm(algorithm provider.Algorithm) dkim2.Algorithm {
 
 // privateKeyMatchesAlgorithm enforces the closed key-type, size, and
 // algorithm pairing accepted for signing custody. RSA custody keys must meet
-// the 2048-bit signing floor.
+// the 3072-bit signing floor.
 func privateKeyMatchesAlgorithm(key crypto.PrivateKey, algorithm dkim2.Algorithm) bool {
 	switch typed := key.(type) {
 	case *rsa.PrivateKey:
@@ -70,6 +72,8 @@ func privateKeyMatchesAlgorithm(key crypto.PrivateKey, algorithm dkim2.Algorithm
 			typed.N.BitLen() >= dkim2.MinSigningRSABits && len(typed.Primes) == 2
 	case ed25519.PrivateKey:
 		return algorithm == dkim2.AlgorithmEd25519SHA256 && len(typed) == ed25519.PrivateKeySize
+	case *ecdsa.PrivateKey:
+		return algorithm == dkim2.AlgorithmNISTP384SHA384 && typed != nil && typed.Curve == elliptic.P384()
 	case *mldsa.PrivateKey:
 		return algorithm == dkim2.AlgorithmMLDSA44 && validMLDSA44PrivateKey(typed)
 	default:
@@ -115,6 +119,8 @@ func publicSPKI(key crypto.PrivateKey) ([]byte, error) {
 		public = &typed.PublicKey
 	case ed25519.PrivateKey:
 		public = typed.Public()
+	case *ecdsa.PrivateKey:
+		public = &typed.PublicKey
 	case *mldsa.PrivateKey:
 		public = typed.PublicKey()
 	default:
@@ -159,6 +165,8 @@ func GeneratePrivateKey(
 		}
 	case dkim2.AlgorithmEd25519SHA256:
 		_, key, err = ed25519.GenerateKey(random)
+	case dkim2.AlgorithmNISTP384SHA384:
+		key, err = ecdsa.GenerateKey(elliptic.P384(), random)
 	case dkim2.AlgorithmMLDSA44:
 		key, err = generateMLDSA44PrivateKey(random)
 	default:

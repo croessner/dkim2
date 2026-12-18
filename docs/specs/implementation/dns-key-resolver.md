@@ -4,7 +4,7 @@
 > below are preserved; current Draft-09 authority is the migration disposition
 > and current durable architecture.
 >
-> Current behavior: `draft-ietf-dkim-dkim2-dns-03` Section 4 deprecates the
+> Current behavior: `draft-ietf-dkim-dkim2-dns-04` Section 4 deprecates the
 > key-record `h=`, `n=`, `s=`, and `t=` tags ("DKIM2 ignores them if they are
 > present"); the historical `t=y` (testing) and `t=s` (strict identity)
 > meanings now concern DKIM1 only. The resolver no

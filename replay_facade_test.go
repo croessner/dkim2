@@ -280,6 +280,7 @@ func TestReplayFacadeContractSurfaceIsExact(t *testing.T) {
 		"Eligible", "Exploded", replayMethodFormat, replayMethodGoString, "Identity", "Len", replayMethodString, replayMethodValid,
 	})
 	assertExactReplayMethods(t, reflect.TypeFor[ReplayKey](), []string{
+		"Draft06Alias",
 		replayMethodFormat, replayMethodGoString, replayMethodMarshalJSON, replayMethodMarshalText,
 		replayMethodString, replayMethodValid,
 	})
@@ -541,7 +542,7 @@ func TestReplayFacadePrivacyCoversNestedAndContainerSurfaces(t *testing.T) {
 	for _, value := range values {
 		formatted := fmt.Sprintf("%v|%+v|%#v|%s|%q|%x|%X|%p", value, value, value, value, value, value, value, value)
 		for _, forbidden := range []string{
-			"draft-ietf-dkim-dkim2-spec-09", "rcpt@example.test",
+			"draft-ietf-dkim-dkim2-spec-11", "rcpt@example.test",
 			"dkim2:replay:v1:", storage, fmt.Sprintf("%x", storage),
 			fmt.Sprintf("%x", secret), "01020304", "protected callback failure marker",
 		} {

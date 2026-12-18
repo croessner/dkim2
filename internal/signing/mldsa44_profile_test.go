@@ -82,7 +82,7 @@ func TestMLDSA44CredentialAndThreeAlgorithmProfile(t *testing.T) {
 	if _, err := NewCredential("pq", AlgorithmMLDSA44, other.PublicKey(), handle("ml65"), Limits{}); !IsErrorCode(err, ErrorCodeKeyMismatch) {
 		t.Fatalf("ML-DSA-65 key error = %v", err)
 	}
-	if order := signature.SigningAlgorithmOrder(); len(order) != 3 || order[2] != AlgorithmMLDSA44 {
+	if order := signature.SigningAlgorithmOrder(); len(order) != 4 || order[2] != AlgorithmNISTP384SHA384 || order[3] != AlgorithmMLDSA44 {
 		t.Fatalf("signing order = %v", order)
 	}
 }

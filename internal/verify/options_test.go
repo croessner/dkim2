@@ -37,17 +37,17 @@ func TestNewVerifierRejectsTypedNilKeyProvider(t *testing.T) {
 	}
 }
 
-// TestDefaultAlgorithmPolicyMatchesDraft09Contract verifies that the default
-// verifier enables exactly the three Draft-09 Section 3 algorithms the
+// TestDefaultAlgorithmPolicyMatchesDraft11Contract verifies that the default
+// verifier enables exactly the four Draft-11 Section 3 algorithms the
 // verifier MUST implement: rsa-sha256, ed25519-sha256, and mldsa44. The
 // Draft-07 composite stays unimplemented.
-func TestDefaultAlgorithmPolicyMatchesDraft09Contract(t *testing.T) {
+func TestDefaultAlgorithmPolicyMatchesDraft11Contract(t *testing.T) {
 	policy := DefaultAlgorithmPolicy()
 	algorithms := policy.Algorithms()
-	if len(algorithms) != 3 {
-		t.Fatalf("default algorithm count = %d, want 3", len(algorithms))
+	if len(algorithms) != 4 {
+		t.Fatalf("default algorithm count = %d, want 4", len(algorithms))
 	}
-	if algorithms[0] != AlgorithmRSASHA256 || algorithms[1] != AlgorithmEd25519SHA256 || algorithms[2] != AlgorithmMLDSA44 {
+	if algorithms[0] != AlgorithmRSASHA256 || algorithms[1] != AlgorithmEd25519SHA256 || algorithms[2] != AlgorithmNISTP384SHA384 || algorithms[3] != AlgorithmMLDSA44 {
 		t.Fatalf("default algorithms = %#v, want rsa-sha256, ed25519-sha256, and mldsa44", algorithms)
 	}
 	if policy.MinRSABits != 1024 {

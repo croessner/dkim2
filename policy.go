@@ -60,6 +60,8 @@ const (
 	PolicyReasonLimitExceeded PolicyReason = "limit_exceeded"
 	// PolicyReasonInternalContract reports impossible internal state.
 	PolicyReasonInternalContract PolicyReason = "internal_contract"
+	// PolicyReasonProtocolLocalPass reports locally admitted partial history.
+	PolicyReasonProtocolLocalPass PolicyReason = "protocol_localpass"
 	// PolicyReasonProtocolPass reports authoritative verification success.
 	PolicyReasonProtocolPass PolicyReason = "protocol_pass"
 	// PolicyReasonProtocolFail reports authoritative integrity failure.
@@ -216,7 +218,7 @@ func publicFindingReasonAllowed(reason PolicyReason) bool {
 // publicSeverityForReason returns the frozen public severity for one known reason.
 func publicSeverityForReason(reason PolicyReason) PolicyFindingSeverity {
 	switch reason {
-	case PolicyReasonProtocolPass,
+	case PolicyReasonProtocolPass, PolicyReasonProtocolLocalPass,
 		PolicyReasonFeedbackRequested, PolicyReasonFeedbackRelaySelected, PolicyReasonFeedHereInert, PolicyReasonExplodedReported,
 		PolicyReasonReceivedDSNOuterPolicy, PolicyReasonReceivedDSNEmbeddedAbsent, PolicyReasonReceivedDSNNotLocal, PolicyReasonReceivedDSNLinked:
 		return PolicySeverityInfo
@@ -599,6 +601,8 @@ func verifyResultPolicyProvenanceValid(result VerifyResult) bool {
 // publicPolicyProtocol maps the authoritative four-state result to policy protocol class.
 func publicPolicyProtocol(state ResultState) (policy.ProtocolClass, bool) {
 	switch state {
+	case ResultStateLOCALPASS:
+		return policy.ProtocolLOCALPASS, true
 	case ResultStatePASS:
 		return policy.ProtocolPASS, true
 	case ResultStateFAIL:

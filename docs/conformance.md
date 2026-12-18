@@ -1,8 +1,8 @@
 # DKIM2 Conformance Evidence
 
 This repository tests the behavior baseline
-`draft-ietf-dkim-dkim2-spec-09` and the DNS baseline
-`draft-ietf-dkim-dkim2-dns-03`; the migrations to Draft-09
+`draft-ietf-dkim-dkim2-spec-11` and the DNS baseline
+`draft-ietf-dkim-dkim2-dns-04`; the migrations to Draft-09
 (`docs/specs/draft-09-migration-disposition.md`) and to DNS-03
 (`docs/specs/dns-03-migration-disposition.md`) are complete, and the tested
 protocol behavior is the Draft-09 and DNS-03 behavior.
@@ -42,7 +42,7 @@ a real-MTA SMTPUTF8 signing run is qualified separately.
 | Replay detection | supported local policy | Memory and Redis-provider evidence against the pinned Valkey server; replay outcome is deliberately separate from DKIM2 cryptographic verification |
 | LDAP and PostgreSQL signing datasources | supported local policy | Exact schema/DDL, shared provider parity, verified-TLS loaders, immutable generation and protected-registry tests |
 | Offline OpenDKIM migration | supported administrative policy | Bounded inventory, protected key import, fresh DNS proof, fenced publication, and higher-generation rollback tests |
-| Exim | `unqualified_draft09` | Source-linked implementation remains available, but the five-row Linux evidence is Draft-04-only and cannot qualify the Draft-09 candidate; active portable and full reports contain no Exim suite or evidence import |
+| Exim | `unqualified_draft11` | Source-linked implementation remains available, but the five-row Linux evidence is Draft-04-only and cannot qualify the Draft-09 candidate; active portable and full reports contain no Exim suite or evidence import |
 
 Exim rewrites the timestamp in its first generated `Received` field after
 `local_scan()` returns. Exim fidelity evidence therefore requires that field
@@ -92,7 +92,7 @@ The manifest binds two byte-exact Draft-09 vector families for this path:
 `received-dsn-golden.json` for Section 16.4 evaluation and
 `dsn-propagation-golden.json` for the Section 16.3 rebuild, report
 generation, and propagation signing, both under
-`testdata/vectors/draft-ietf-dkim-dkim2-spec-09/`. Their cases are
+`testdata/vectors/draft-ietf-dkim-dkim2-spec-11/`. Their cases are
 `verification/received-dsn-evaluation` and `signing/dsn-propagation-rebuild`.
 
 No external DKIM2 corpus is authoritative for this Draft-09 implementation.
@@ -111,7 +111,7 @@ make conformance
 
 The real Postfix profile additionally requires Docker with Compose. The full
 Draft-09 profile is evidence-free for Exim while the capability is
-`unqualified_draft09`:
+`unqualified_draft11`:
 
 ```text
 make conformance-postfix
@@ -119,7 +119,7 @@ make conformance-all
 ```
 
 `make conformance-all` rejects an Exim evidence argument before repository
-access while `unqualified_draft09` is active. A full report must also reject an
+access while `unqualified_draft11` is active. A full report must also reject an
 Exim suite, Exim case, imported evidence, or `qualified_linux` capability.
 Fresh evidence becomes admissible only after a separately authorized Draft-09
 matrix run and the corresponding reviewed capability-state migration.

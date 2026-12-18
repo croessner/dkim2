@@ -53,7 +53,7 @@ type rsaBoundaryVector struct {
 // loadCryptoGolden reads the closed cryptographic conformance corpus.
 func loadCryptoGolden(t *testing.T) cryptoGoldenFile {
 	t.Helper()
-	data, err := os.ReadFile("../../testdata/vectors/draft-ietf-dkim-dkim2-spec-09/custody-crypto-golden.json")
+	data, err := os.ReadFile("../../testdata/vectors/draft-ietf-dkim-dkim2-spec-11/custody-crypto-golden.json")
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
@@ -61,7 +61,7 @@ func loadCryptoGolden(t *testing.T) cryptoGoldenFile {
 	if err := json.Unmarshal(data, &golden); err != nil {
 		t.Fatalf("json.Unmarshal() error = %v", err)
 	}
-	if golden.Draft != "draft-ietf-dkim-dkim2-spec-09" || len(golden.RSABoundaries) == 0 {
+	if golden.Draft != "draft-ietf-dkim-dkim2-spec-11" || len(golden.RSABoundaries) == 0 {
 		t.Fatal("crypto golden file has wrong or empty draft contract")
 	}
 	return golden

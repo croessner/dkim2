@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	receivedDSNVectorPath      = "testdata/vectors/draft-ietf-dkim-dkim2-spec-09/received-dsn-golden.json"
+	receivedDSNVectorPath      = "testdata/vectors/draft-ietf-dkim-dkim2-spec-11/received-dsn-golden.json"
 	receivedDSNVectorWriteFlag = "DKIM2_WRITE_RECEIVED_DSN_VECTORS"
 )
 

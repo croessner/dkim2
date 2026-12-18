@@ -52,6 +52,8 @@ const (
 	valuePolicy        = "policy"
 	valuePanic         = "panic"
 	valuePass          = "pass"
+	valueLocalPass     = "localpass"
+	valuePartial       = "partial"
 	valueProcess       = "process"
 	valuePermerror     = "permerror"
 	valueRevise        = "revise"
@@ -145,12 +147,12 @@ var allowedLogValues = map[string][]string{
 	keyReasonClass:           {valueNone, valueProtocol, valuePolicy, valueAvailability, "invalid_request", keyMethod, valueInternal},
 	keyReplayState:           {valueNotChecked, valueNotEligible, valueDisabled, valueFirstSeen, valueReplayed, valueIndeterminate},
 	"replay_store_result":    {"not_used", valueSuccess, valueTemporary, valueInternal},
-	keyResult:                {valueSuccess, valueFailure, valueTemporary, valueInternal, "ok", valuePermanent, valueAccept, valueReject, "discard", valueTempfail, "not_applicable"},
+	keyResult:                {valueSuccess, valuePartial, valueFailure, valueTemporary, valueInternal, "ok", valuePermanent, valueAccept, valueReject, "discard", valueTempfail, "not_applicable"},
 	"route":                  {"/healthz", "/readyz", "/metrics", "/v1/process", "/v1/sign", "/v1/revise", "/v1/revise/batch", "/v1/revise/batch/capabilities", "/v1/dsn/sign", "/v1/dsn/switchpost/sign", "/v1/dsn/propagate", "/v1/dsn/propagate/commit", valueUnmatched},
 	keyStage:                 closedStageUnion(),
 	keyStatusClass:           {valueStatus2XX, valueStatus3XX, valueStatus4XX, valueStatus5XX},
 	"tracing_exporter":       {valueNone, "otlp_http"},
-	keyVerdict:               {valuePass, valueFail, valueNeutral, valueTemperror, valuePermerror, valueNone},
+	keyVerdict:               {valuePass, valueLocalPass, valueFail, valueNeutral, valueTemperror, valuePermerror, valueNone},
 	"duration_bucket":        {"lt_1ms", "lt_5ms", "lt_10ms", "lt_25ms", "lt_50ms", "lt_100ms", "lt_250ms", "lt_500ms", "lt_1s", "lt_2_5s", "lt_5s", "lt_10s", "lt_30s", "lt_60s", "gte_60s"},
 	"message_size_bucket":    {"lt_1k", "lt_10k", "lt_100k", "lt_1m", "lt_10m", "gte_10m"},
 	"recipient_count_bucket": {"0", "1", "2_10", "11_100", "101_1000", "gte_1001"},

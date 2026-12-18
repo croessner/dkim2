@@ -10,12 +10,14 @@ import (
 )
 
 // DraftIdentifier identifies the exact DKIM2 behavior baseline implemented by this verification facade.
-const DraftIdentifier = "draft-ietf-dkim-dkim2-spec-09"
+const DraftIdentifier = "draft-ietf-dkim-dkim2-spec-11"
 
 // ResultState identifies one of the four public DKIM2 verification outcomes.
 type ResultState string
 
 const (
+	// ResultStateLOCALPASS reports authenticated transport with incomplete body history.
+	ResultStateLOCALPASS ResultState = "LOCALPASS"
 	// ResultStatePASS reports complete success for the declared authenticated scope.
 	ResultStatePASS ResultState = "PASS"
 	// ResultStateFAIL reports that verification completed and the message is
@@ -30,7 +32,7 @@ const (
 // Known reports whether the result state belongs to the closed four-state vocabulary.
 func (s ResultState) Known() bool {
 	switch s {
-	case ResultStatePASS, ResultStateFAIL, ResultStatePERMERROR, ResultStateTEMPERROR:
+	case ResultStateLOCALPASS, ResultStatePASS, ResultStateFAIL, ResultStatePERMERROR, ResultStateTEMPERROR:
 		return true
 	default:
 		return false
@@ -507,7 +509,7 @@ func (r VerifyResult) replayEligible() bool {
 		r.state.draft == DraftIdentifier &&
 		r.state.resultState == ResultStatePASS &&
 		((r.state.scope == VerificationScopeCurrent && r.state.historicalContent == HistoricalStateNotEvaluated && r.state.historicalSignatures == HistoricalStateNotEvaluated) ||
-			r.state.scope == VerificationScopeChain && (r.state.historicalContent == HistoricalStateComplete || r.state.historicalContent == HistoricalStatePartial) && r.state.historicalSignatures == HistoricalStateComplete) &&
+			r.state.scope == VerificationScopeChain && r.state.historicalContent == HistoricalStateComplete && r.state.historicalSignatures == HistoricalStateComplete) &&
 		(r.state.custodyStructure == CustodyStructureNotPresent ||
 			r.state.custodyStructure == CustodyStructureNDLinksEvaluated) &&
 		r.state.target.Sequence() > 0 && r.state.target.Instance() > 0 &&
@@ -724,6 +726,9 @@ func (r VerifyResult) Valid() bool {
 		r.state.custodyStructure != CustodyStructureNotPresent &&
 		r.state.custodyStructure != CustodyStructureNDLinksEvaluated {
 		return false
+	}
+	if r.state.resultState == ResultStateLOCALPASS {
+		return r.state.scope == VerificationScopeChain && r.state.historicalContent == HistoricalStatePartial && r.state.historicalSignatures == HistoricalStateComplete && r.state.primaryReason == ReasonNone && r.state.policyProjection.Valid() && r.state.policyProjection.Protocol() == policy.ProtocolLOCALPASS && (r.state.custodyStructure == CustodyStructureNotPresent || r.state.custodyStructure == CustodyStructureNDLinksEvaluated)
 	}
 	return resultStateForReason(r.state.primaryReason) == r.state.resultState
 }

@@ -182,6 +182,9 @@ func (v Verifier) verifyCurrentExtracted(ctx context.Context, input verification
 		return result, nil
 	}
 	if projection, ok := buildReplayProjection(input, targetSignature, targetInstance, result); ok {
+		if v.options.Draft06Bridge {
+			projection.legacyDigest, projection.hasLegacy = draft06Digest(input.request.Message)
+		}
 		result = result.withReplayProjection(projection)
 	}
 	return result, nil

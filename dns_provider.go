@@ -2,6 +2,7 @@ package dkim2
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"crypto/rsa"
@@ -127,6 +128,8 @@ func (p *DNSPublicKeyProvider) LookupPublicKey(ctx context.Context, query Public
 			return FoundRSAPublicKey(key), nil
 		case ed25519.PublicKey:
 			return FoundEd25519PublicKey(key), nil
+		case *ecdsa.PublicKey:
+			return FoundP384PublicKey(key), nil
 		case *mldsa.PublicKey:
 			return FoundMLDSA44PublicKey(key.Bytes()), nil
 		default:
@@ -183,6 +186,8 @@ func resolverAlgorithm(algorithm Algorithm) (keyresolver.Algorithm, bool) {
 		return keyresolver.AlgorithmRSASHA256, true
 	case AlgorithmEd25519SHA256:
 		return keyresolver.AlgorithmEd25519SHA256, true
+	case AlgorithmNISTP384SHA384:
+		return keyresolver.AlgorithmNISTP384SHA384, true
 	case AlgorithmMLDSA44:
 		return keyresolver.AlgorithmMLDSA44, true
 	default:
@@ -194,7 +199,20 @@ type publicTXTTransportAdapter struct{ transport TXTTransport }
 
 // LookupTXT maps the closed public transport contract into resolver-owned transport facts.
 func (a publicTXTTransportAdapter) LookupTXT(ctx context.Context, owner string) (keyresolver.LookupResult, error) {
-	result, err := a.transport.LookupTXT(ctx, owner)
+	return a.LookupKeyTXT(ctx, owner, "")
+}
+
+// LookupKeyTXT passes algorithm hints only to capable transports.
+func (a publicTXTTransportAdapter) LookupKeyTXT(ctx context.Context, owner string, algorithm keyresolver.Algorithm) (keyresolver.LookupResult, error) {
+	var result TXTLookupResult
+	var err error
+	if keyed, ok := a.transport.(interface {
+		LookupKeyTXT(context.Context, string, Algorithm) (TXTLookupResult, error)
+	}); ok && algorithm != "" {
+		result, err = keyed.LookupKeyTXT(ctx, owner, Algorithm(algorithm))
+	} else {
+		result, err = a.transport.LookupTXT(ctx, owner)
+	}
 	if err != nil {
 		if !result.IsZero() {
 			return keyresolver.LookupResult{}, publicTXTContractError{}

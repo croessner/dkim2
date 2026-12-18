@@ -58,7 +58,7 @@ type signingInsertionGolden struct {
 // TestDraft09SigningGoldenVectors verifies byte-exact generated fields and insertion artifacts.
 func TestDraft09SigningGoldenVectors(t *testing.T) {
 	corpus := readSigningGoldenCorpus(t)
-	if corpus.Draft != "draft-ietf-dkim-dkim2-spec-09" {
+	if corpus.Draft != "draft-ietf-dkim-dkim2-spec-11" {
 		t.Fatalf("vector draft = %q", corpus.Draft)
 	}
 	for _, vector := range corpus.Instances {
@@ -195,7 +195,7 @@ func TestDraft09NextDomainGoldenChain(t *testing.T) {
 // readSigningGoldenCorpus loads the version-pinned signing closeout corpus.
 func readSigningGoldenCorpus(t *testing.T) signingGoldenCorpus {
 	t.Helper()
-	data, err := os.ReadFile("../../testdata/vectors/draft-ietf-dkim-dkim2-spec-09/signing-golden.json")
+	data, err := os.ReadFile("../../testdata/vectors/draft-ietf-dkim-dkim2-spec-11/signing-golden.json")
 	if err != nil {
 		t.Fatalf("ReadFile(signing-golden.json) error = %v", err)
 	}

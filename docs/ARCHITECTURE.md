@@ -12,9 +12,9 @@
 | Owner | Christian Roessner / Codex |
 | Language | English |
 | Classification | Public living design document |
-| Baseline specification | `draft-ietf-dkim-dkim2-spec-09`, dated 2026-11-01 |
-| Related specification | `draft-ietf-dkim-dkim2-dns-03`, dated 2026-11-02 |
-| Baseline status check | IETF archive sources checked 2026-11-20. Message baseline: `draft-ietf-dkim-dkim2-spec-09`; DNS baseline: `draft-ietf-dkim-dkim2-dns-03`. See `docs/specs/companion-conformance.md` for companion coverage and reporting exceptions. |
+| Baseline specification | `draft-ietf-dkim-dkim2-spec-11`, dated 2026-11-01 |
+| Related specification | `draft-ietf-dkim-dkim2-dns-04`, dated 2026-11-02 |
+| Baseline status check | IETF archive sources checked 2026-11-20. Message baseline: `draft-ietf-dkim-dkim2-spec-11`; DNS baseline: `draft-ietf-dkim-dkim2-dns-04`. See `docs/specs/companion-conformance.md` for companion coverage and reporting exceptions. |
 | Change control | While this document is still `0.1.0-draft`, startup decisions may be added without a version bump; after the first committed planning baseline, material architecture changes require a revision-history entry and may require a new version |
 | Supersedes | None |
 | Next planned revision | When the DKIM2 draft or a material architecture decision changes |
@@ -91,8 +91,8 @@
 | 0.1.0-draft | 2026-10-28 | Christian Roessner / Claude | Moved library completed-message placement to the top of the header block through the single owner `rawmsg.PrependValidatedFields`. The signing completion proof identifies this hop's fields by `m=` and `i=` instead of the last physical `DKIM2-Signature` and still rejects forged, altered, or reordered protocol fields. `/v1/revise/batch` `insertion_offset` is always 0 and its fields are top-down. Propagated DSNs are top-placed and pinned by the Postfix profile. |
 | 0.1.0-draft | 2026-10-28 | Christian Roessner / Claude | Completed the Draft-08/DNS-02 migration: the Postfix not_local fixture reports a foreign-addressed message as Section 16.2 requires, the datasource hard limits follow the one-handle-per-credential derivation (393216 handles, 1179648 records), `VerifierHop.signature_algorithms` lists only the verified Section 3 algorithms (no `rsa-sha512` or `ed25519-sha512`, at most three), the Rspamd Policy E2E projection bindings follow the producer for Draft-08, `make guardrails` also runs the tools-module runner tests and the Rspamd projection binding lock, the reviewed library API baseline moved to the Draft-08 surface, and the operator guide `docs/operator/draft-08-migration.md` records the upgrade and rollback. |
 | 0.1.0-draft | 2026-10-29 | Christian Roessner / Claude | Replaced the standalone-only `valkey` replay backend (valkey-go, auditor principal, operator attestation, revalidation loop) with the `redis` backend (`cmd/dkim2d/internal/replay/redisstore`, go-redis v9.22.0) for standalone, Sentinel, and cluster Redis 7.0+ or Valkey 7.2+, configured under `replay.redis`. Writes carry a per-operation nonce (`v2:<nonce>`, `pending:<expiry-ms>:<nonce>`) so client retries, failover, and redirects recognize their own commit; the lease takeover is a single-key Lua compare-and-set; legacy `v1` and `pending:<expiry-ms>` values stay readable and key derivation is unchanged. Startup checks the version floor and `noeviction`, a `PING` health probe drives readiness, and `replay.valkey.*`, `replay.revalidate_interval`, and backend `valkey` fail with `config_removed_field` pointing to `docs/operator/replay-redis-migration.md`. Breaking configuration change for release v0.2.0. |
-| 0.1.0-draft | 2026-11-02 | Christian Roessner / Claude | Advanced the message baseline to `draft-ietf-dkim-dkim2-spec-09` (DNS stays `draft-ietf-dkim-dkim2-dns-02`). Verification gains the fifth state NONE (`/v1/process` HTTP 200 with `dkim2=none`), the Section 3.8 Domain Policy Record (`internal/keyresolver` owns parsing and selection, `internal/verify` the two-way Authentic From match and its result algebra, evaluated after every signature proof and before the replay projection), the reasons `from_subdomain_forbidden`, `domain_policy_temporary`, `domain_policy_ambiguous`, and `domain_policy_invalid`, the Section 3.7 version filter before key-record uniqueness with a carry bound of eight TXT records, PERMERROR for a null body Recipe, and the Section 2.14 base64string grammar without leading or trailing FWS. Library verifiers and signers require an explicit subdomain-From choice; `dkim2d` adds `verification.domain_policy.allow_subdomain_from` (default true) and `--domain-policy-strict` on the DNS export. Signers stay downward only. `X-DKIM2-Info` `date=` becomes the behavior date. See `docs/specs/draft-09-migration-disposition.md` and `docs/operator/draft-09-migration.md`. |
-| 0.1.0-draft | 2026-11-20 | Christian Roessner / Claude | Advanced the DNS companion to `draft-ietf-dkim-dkim2-dns-03` (message baseline stays `draft-ietf-dkim-dkim2-spec-09`). DNS-03 defines the `k=mldsa44` key type and the Domain Policy Record that the implementation already read, deprecates `h=`, `n=`, `s=`, and `t=`, and drops the composite and SHA-512 algorithm names. Two behaviors change: a key-record `p=` value must carry the terminal Base64 padding it needs (DNS-03 Section 2.3; header fields and key records now share `tagvalue.ParseBase64String`), and a Domain Policy Record whose `f=` value is outside the DNS-03 Section 5.2 grammar is `domain_policy_invalid` instead of being read leniently. The DNS vector corpus moved to `testdata/vectors/draft-ietf-dkim-dkim2-dns-03/` with the DNS-02 corpus kept under `history/`. The disposition is `docs/specs/dns-03-migration-disposition.md`. |
+| 0.1.0-draft | 2026-11-02 | Christian Roessner / Claude | Advanced the message baseline to `draft-ietf-dkim-dkim2-spec-11` (DNS stays `draft-ietf-dkim-dkim2-dns-02`). Verification gains the fifth state NONE (`/v1/process` HTTP 200 with `dkim2=none`), the Section 3.8 Domain Policy Record (`internal/keyresolver` owns parsing and selection, `internal/verify` the two-way Authentic From match and its result algebra, evaluated after every signature proof and before the replay projection), the reasons `from_subdomain_forbidden`, `domain_policy_temporary`, `domain_policy_ambiguous`, and `domain_policy_invalid`, the Section 3.7 version filter before key-record uniqueness with a carry bound of eight TXT records, PERMERROR for a null body Recipe, and the Section 2.14 base64string grammar without leading or trailing FWS. Library verifiers and signers require an explicit subdomain-From choice; `dkim2d` adds `verification.domain_policy.allow_subdomain_from` (default true) and `--domain-policy-strict` on the DNS export. Signers stay downward only. `X-DKIM2-Info` `date=` becomes the behavior date. See `docs/specs/draft-09-migration-disposition.md` and `docs/operator/draft-09-migration.md`. |
+| 0.1.0-draft | 2026-11-20 | Christian Roessner / Claude | Advanced the DNS companion to `draft-ietf-dkim-dkim2-dns-04` (message baseline stays `draft-ietf-dkim-dkim2-spec-11`). DNS-03 defines the `k=mldsa44` key type and the Domain Policy Record that the implementation already read, deprecates `h=`, `n=`, `s=`, and `t=`, and drops the composite and SHA-512 algorithm names. Two behaviors change: a key-record `p=` value must carry the terminal Base64 padding it needs (DNS-03 Section 2.3; header fields and key records now share `tagvalue.ParseBase64String`), and a Domain Policy Record whose `f=` value is outside the DNS-03 Section 5.2 grammar is `domain_policy_invalid` instead of being read leniently. The DNS vector corpus moved to `testdata/vectors/draft-ietf-dkim-dkim2-dns-04/` with the DNS-02 corpus kept under `history/`. The disposition is `docs/specs/dns-03-migration-disposition.md`. |
 
 ## 1. Purpose
 
@@ -103,8 +103,8 @@ is written.
 
 The design uses these reviewed behavior baselines as its source of truth:
 
-- `draft-ietf-dkim-dkim2-spec-09`
-- `draft-ietf-dkim-dkim2-dns-03` for the implemented DNS behavior and vectors.
+- `draft-ietf-dkim-dkim2-spec-11`
+- `draft-ietf-dkim-dkim2-dns-04` for the implemented DNS behavior and vectors.
 
 The DNS-03 migration disposition, including every behavior change and local
 interpretation, is recorded in `docs/specs/dns-03-migration-disposition.md`;
@@ -243,14 +243,23 @@ built from exact candidate bytes proves standalone resolution with
 `GOWORK=off`, checksum-database and network access disabled, tidy readback,
 tests, vet, and builds. Command modules never contain local replace directives.
 
-Since `v0.3.3` the library module is published from the repository root, and
-the command and tools modules require a published library release (currently
-`github.com/croessner/dkim2 v0.4.1`) with checksums authenticated by the
-checksum database. The private GOPROXY still synthesizes only the unpublished
-`v0.1.0-rc.1` candidate; published library versions are copied from the
-module cache like every other dependency. `make sync-workspace` refreshes the
-workspace checksums through that proxy, and `make check-workspace` verifies
-them.
+Since `v0.3.3` the library module is published from the repository root.
+All five commands and the tools module must require the same library
+release. The draft-11 transition pins `github.com/croessner/dkim2 v0.5.0`.
+Before tagging, build the release module zip from the exact candidate
+file inventory using the Go module zip rules, including dot files and
+excluding nested modules and vendor. Use an isolated file proxy and
+module cache to prove each standalone build with `GOWORK=off`. Confirm
+the checksums against the public checksum database after publication.
+Never substitute the historical RC proof zip, which omits dot files.
+Changing a root file requires regenerating the candidate checksums.
+The nested module manifests themselves do not enter the root archive.
+
+Workspace products build from the checked-out library with vendored
+dependencies. Go reports local workspace modules as `(devel)` when
+building without VCS metadata. Release provenance binds those bytes
+to the annotated tag and commit. Separately built commands resolve
+the pinned library and expose its version and checksum in Go build info.
 
 ### 3.3 OOP and DRY in Go Terms
 
@@ -1124,7 +1133,7 @@ Request sketch:
 {
   "api_version": "v1",
   "operation": "process",
-  "draft": "draft-ietf-dkim-dkim2-spec-09",
+  "draft": "draft-ietf-dkim-dkim2-spec-11",
   "smtp": {
     "mail_from": "<bounce@example.org>",
     "rcpt_to": ["<user@example.net>"],
@@ -1230,7 +1239,7 @@ Generation rules:
   review, generated-code review, and regression tests.
 
 The active `DraftVersion` enum contains only
-`draft-ietf-dkim-dkim2-spec-09`. Since Draft-06 the public verification reasons
+`draft-ietf-dkim-dkim2-spec-11`. Since Draft-06 the public verification reasons
 include `duplicate_hash_algorithm`, `invalid_recipe_json`, and
 `duplicate_selector`; Draft-08 Section 10.9 removed the per-algorithm cap, so
 the Draft-06/07 `too_many_signatures` reason no longer exists. The OpenAPI
@@ -2195,7 +2204,7 @@ unless a release plan names them explicitly.
 The historical five-row evidence is Draft-04 evidence and cannot qualify the
 Draft-09 candidate. Until a fresh separately authorized five-row Linux run is
 bound to unchanged Draft-09 candidate bytes, the active capability token is
-`unqualified_draft09`; portable and otherwise-full conformance run without
+`unqualified_draft11`; portable and otherwise-full conformance run without
 imported Exim evidence and reject any stale qualification claim.
 
 ## 10. Verification Flow

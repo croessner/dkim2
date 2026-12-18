@@ -32,3 +32,16 @@ func TestReplayCountDirectDeliveriesConfiguration(t *testing.T) {
 		t.Fatal("direct-delivery counting accepted without a replay store")
 	}
 }
+
+// TestReplayBridgeRequiresDirectCounting prevents silently skipping old direct deliveries.
+func TestReplayBridgeRequiresDirectCounting(t *testing.T) {
+	document := strings.Replace(redisYAML(), "  epoch: 1\n", "  epoch: 1\n  draft06_bridge: true\n", 1)
+	if _, err := Load([]byte(document), FlagValues{}); err == nil {
+		t.Fatal("bridge allowed without direct counting")
+	}
+	document = strings.Replace(document, "  draft06_bridge: true", "  count_direct_deliveries: true\n  draft06_bridge: true", 1)
+	snapshot, err := Load([]byte(document), FlagValues{})
+	if err != nil || !snapshot.Replay().Draft06Bridge() || !snapshot.Verification().Draft06Bridge() {
+		t.Fatal("bridge not active across verifier and provider")
+	}
+}

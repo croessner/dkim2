@@ -3,10 +3,13 @@ package cryptodkim2
 import (
 	"bytes"
 	"crypto"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/x509"
 	"math/big"
 
@@ -15,10 +18,10 @@ import (
 
 const (
 	// MinSigningRSABits is the local signing floor: new signing credentials
-	// and loaded signing profiles require RSA moduli of at least 2048 bits
-	// (Draft-09 Section 3.2 SHOULD made a local MUST). Verification keeps the
+	// and loaded signing profiles require RSA moduli of at least 3072 bits
+	// (local policy above the Section 3.2 recommendation). Verification keeps the
 	// 1024 to 8192 bit bounds of Limits.
-	MinSigningRSABits   = 2048
+	MinSigningRSABits   = 3072
 	hardMinRSABits      = 1024
 	hardMaxRSABits      = 8192
 	requiredRSAExponent = 65537
@@ -116,6 +119,15 @@ func ValidatePublicKey(algorithm signature.Algorithm, material any, limits Limit
 			return nil, newError(ErrorCodeInvalidKey)
 		}
 		return ed25519.PublicKey(bytes.Clone(key)), nil
+	case signature.AlgorithmNISTP384SHA384:
+		key, ok := material.(*ecdsa.PublicKey)
+		if !ok {
+			return nil, newError(ErrorCodeWrongKeyType)
+		}
+		if !validP384(key) {
+			return nil, newError(ErrorCodeInvalidKey)
+		}
+		return ClonePublicKey(key), nil
 	case signature.AlgorithmMLDSA44:
 		key, ok := material.(*mldsa.PublicKey)
 		if !ok {
@@ -142,6 +154,8 @@ func ExpectedSignatureBytes(validated any) (int, bool) {
 		return key.Size(), true
 	case ed25519.PublicKey:
 		return ed25519.SignatureSize, true
+	case *ecdsa.PublicKey:
+		return 96, validP384(key)
 	case *mldsa.PublicKey:
 		return MLDSA44SignatureBytes, validMLDSA44PublicKey(key)
 	default:
@@ -171,6 +185,8 @@ func MaxSignatureBytesFor(algorithm signature.Algorithm) int {
 		return maxRSASignatureBytes
 	case signature.AlgorithmEd25519SHA256:
 		return ed25519.SignatureSize
+	case signature.AlgorithmNISTP384SHA384:
+		return 96
 	case signature.AlgorithmMLDSA44:
 		return MLDSA44SignatureBytes
 	default:
@@ -214,6 +230,10 @@ func validateSignatureLengthValidated(algorithm signature.Algorithm, validated a
 		if length != ed25519.SignatureSize {
 			return newError(ErrorCodeInvalidSignatureLength)
 		}
+	case *ecdsa.PublicKey:
+		if length != 96 {
+			return newError(ErrorCodeInvalidSignatureLength)
+		}
 	case *mldsa.PublicKey:
 		if length != MLDSA44SignatureBytes {
 			return newError(ErrorCodeInvalidSignatureLength)
@@ -253,6 +273,10 @@ func VerifyRepresentative(algorithm signature.Algorithm, material any, represent
 		if !ed25519.Verify(key, representative, signatureBytes) {
 			return newError(ErrorCodeSignatureMismatch)
 		}
+	case *ecdsa.PublicKey:
+		if !ecdsa.Verify(key, representative, new(big.Int).SetBytes(signatureBytes[:48]), new(big.Int).SetBytes(signatureBytes[48:])) {
+			return newError(ErrorCodeSignatureMismatch)
+		}
 	case *mldsa.PublicKey:
 		if !verifyMLDSA44(key, representative, signatureBytes) {
 			return newError(ErrorCodeSignatureMismatch)
@@ -276,6 +300,16 @@ func ClonePublicKey(material any) any {
 		return cloneRSAKey(key)
 	case ed25519.PublicKey:
 		return ed25519.PublicKey(bytes.Clone(key))
+	case *ecdsa.PublicKey:
+		if !validP384(key) {
+			return nil
+		}
+		raw, _ := key.Bytes()
+		detached, err := ParseP384PublicKey(raw)
+		if err != nil {
+			return nil
+		}
+		return detached
 	case *mldsa.PublicKey:
 		// An *mldsa.PublicKey is immutable and safe for concurrent use, so
 		// sharing it detaches as well as a copy and avoids re-expanding the
@@ -303,7 +337,8 @@ func cloneRSAKey(key *rsa.PublicKey) *rsa.PublicKey {
 //
 //   - rsa-sha256 and ed25519-sha256 (Sections 3.2 and 3.3) sign the 32-byte
 //     SHA-256 digest of the input;
-//   - mldsa44 (Section 3.4) is pure ML-DSA: the input bytes are signed
+//   - nistp384-sha384 (Section 3.4) signs the 48-byte SHA-384 digest;
+//   - mldsa44 (Section 3.5) is pure ML-DSA: the input bytes are signed
 //     directly without being hashed first, so the representative is a
 //     detached copy of the complete input.
 //
@@ -315,6 +350,9 @@ func MessageRepresentative(algorithm signature.Algorithm, input []byte) ([]byte,
 	switch {
 	case !algorithm.Signable():
 		return nil, newError(ErrorCodeUnsupportedAlgorithm)
+	case algorithm == signature.AlgorithmNISTP384SHA384:
+		sum := sha512.Sum384(input)
+		return sum[:], nil
 	case SignsInputDirectly(algorithm):
 		return bytes.Clone(input), nil
 	default:
@@ -325,7 +363,7 @@ func MessageRepresentative(algorithm signature.Algorithm, input []byte) ([]byte,
 
 // SignsInputDirectly reports whether algorithm signs the complete Section
 // 12.8 input instead of its SHA-256 digest: true only for pure mldsa44
-// (Section 3.4, "DKIM2 does not use HashML-DSA").
+// (Section 3.5, "DKIM2 does not use HashML-DSA").
 func SignsInputDirectly(algorithm signature.Algorithm) bool {
 	return algorithm == signature.AlgorithmMLDSA44
 }
@@ -338,6 +376,8 @@ func ValidRepresentativeLength(algorithm signature.Algorithm, length int) bool {
 	switch {
 	case !algorithm.Signable():
 		return false
+	case algorithm == signature.AlgorithmNISTP384SHA384:
+		return length == sha512.Size384
 	case SignsInputDirectly(algorithm):
 		return length > 0
 	default:
@@ -355,6 +395,9 @@ func PublicKeysEqual(left, right any) bool {
 	case ed25519.PublicKey:
 		r, ok := right.(ed25519.PublicKey)
 		return ok && len(l) == ed25519.PublicKeySize && bytes.Equal(l, r)
+	case *ecdsa.PublicKey:
+		r, ok := right.(*ecdsa.PublicKey)
+		return ok && validP384(l) && validP384(r) && l.Equal(r)
 	case *mldsa.PublicKey:
 		r, ok := right.(*mldsa.PublicKey)
 		return ok && validMLDSA44PublicKey(l) && validMLDSA44PublicKey(r) && l.Equal(r)
@@ -365,7 +408,7 @@ func PublicKeysEqual(left, right any) bool {
 
 // ParseSigningPublicKeySPKI decodes one canonical SubjectPublicKeyInfo for a
 // signable algorithm: a crypto/x509 encoding that round-trips byte for byte
-// for rsa-sha256, ed25519-sha256, and mldsa44 (OID 2.16.840.1.101.3.4.3.17).
+// for rsa-sha256, ed25519-sha256, nistp384-sha384 and mldsa44 (OID 2.16.840.1.101.3.4.3.17).
 // Unknown algorithms fail closed; a parsed key of another type or ML-DSA
 // parameter set is rejected by ValidatePublicKey. It is the single SPKI owner
 // for stored signing credentials.
@@ -387,4 +430,23 @@ func ParseSigningPublicKeySPKI(algorithm signature.Algorithm, spki []byte) (any,
 		return nil, newError(ErrorCodeInvalidKey)
 	}
 	return parsed, nil
+}
+
+// validP384 admits only finite points on the standard curve.
+func validP384(k *ecdsa.PublicKey) bool {
+	//nolint:staticcheck // Reject partially initialized public keys before Bytes.
+	if k == nil || k.Curve != elliptic.P384() || k.X == nil || k.Y == nil {
+		return false
+	}
+	_, err := k.Bytes()
+	return err == nil
+}
+
+// ParseP384PublicKey accepts only the DNS uncompressed P-384 encoding.
+func ParseP384PublicKey(raw []byte) (*ecdsa.PublicKey, error) {
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P384(), raw)
+	if err != nil {
+		return nil, newError(ErrorCodeInvalidKey)
+	}
+	return key, nil
 }

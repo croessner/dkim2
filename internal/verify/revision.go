@@ -22,6 +22,8 @@ import (
 type RevisionProofOutcome string
 
 const (
+	// RevisionProofLocalPass proves transport only and never authorizes revision.
+	RevisionProofLocalPass RevisionProofOutcome = "localpass"
 	// RevisionProofVerified reports complete ordinary all-hop proof.
 	RevisionProofVerified RevisionProofOutcome = "verified"
 	// RevisionProofTerminalNextDomainAuthorizationRequired reports clean proof ending in terminal nd=.
@@ -86,7 +88,7 @@ const (
 // Known reports whether outcome belongs to the closed revision proof vocabulary.
 func (o RevisionProofOutcome) Known() bool {
 	switch o {
-	case RevisionProofVerified, RevisionProofTerminalNextDomainAuthorizationRequired,
+	case RevisionProofLocalPass, RevisionProofVerified, RevisionProofTerminalNextDomainAuthorizationRequired,
 		RevisionProofProtocolRejected, RevisionProofInvalidRecipeJSON, RevisionProofInvalidRecipe, RevisionProofBodyHistoryUnavailable,
 		RevisionProofHashMismatch, RevisionProofSignatureMismatch,
 		RevisionProofUnsupported, RevisionProofProviderTemporary,
@@ -317,8 +319,14 @@ func (p RevisionProof) IsZero() bool { return reflect.ValueOf(p).IsZero() }
 
 // Valid reports whether proof is one of the two clean all-hop states.
 func (p RevisionProof) Valid() bool {
-	if !p.initialized || (p.state != RevisionProofVerified && p.state != RevisionProofTerminalNextDomainAuthorizationRequired) ||
+	if !p.initialized || (p.state != RevisionProofLocalPass && p.state != RevisionProofVerified && p.state != RevisionProofTerminalNextDomainAuthorizationRequired) ||
 		p.draft != DraftBaseline || !p.facts.Valid() {
+		return false
+	}
+	if p.state == RevisionProofLocalPass {
+		return p.facts.HistoryHasUnavailableBody() && p.facts.custody.status != signature.CustodyStatusTerminalNextDomain && !p.verifier.Valid() && !p.replay.Valid()
+	}
+	if p.facts.HistoryHasUnavailableBody() {
 		return false
 	}
 	terminal := p.state == RevisionProofTerminalNextDomainAuthorizationRequired
@@ -328,7 +336,7 @@ func (p RevisionProof) Valid() bool {
 
 // ReplayProjection returns the sealed message-wide origin facts from complete proof.
 func (p RevisionProof) ReplayProjection() (ReplayProjection, bool) {
-	if !p.Valid() {
+	if !p.Valid() || p.state != RevisionProofVerified {
 		return ReplayProjection{}, false
 	}
 	return p.replay.clone(), true
@@ -392,6 +400,11 @@ func (v Verifier) VerifyRevisionProof(ctx context.Context, request Request) (Rev
 
 // VerifyRevisionProofAfterCurrent completes all-hop proof without repeating the already verified current key lookup.
 func (v Verifier) VerifyRevisionProofAfterCurrent(ctx context.Context, request Request, current Result) (RevisionProofOutcome, RevisionProof, error) {
+	return v.VerifyTransportAfterCurrent(ctx, request, current, false)
+}
+
+// VerifyTransportAfterCurrent allows a partial body proof only for explicit inbound policy.
+func (v Verifier) VerifyTransportAfterCurrent(ctx context.Context, request Request, current Result, allowNull bool) (RevisionProofOutcome, RevisionProof, error) {
 	if !aggregateCurrentPass(current) {
 		return "", RevisionProof{}, newError(ErrorCodeInternalMisuse, ErrorLocation{}, ErrorDetails{Class: ErrorClassInternal}, nil)
 	}
@@ -403,7 +416,7 @@ func (v Verifier) VerifyRevisionProofAfterCurrent(ctx context.Context, request R
 	if err != nil || outcome != "" {
 		return outcome, RevisionProof{}, err
 	}
-	return v.executePreparedRevisionProof(ctx, prepared, &current)
+	return v.executePreparedRevisionProof(ctx, prepared, &current, allowNull)
 }
 
 // CaptureRevisionInstant captures one representable nonnegative operation time.
@@ -465,10 +478,10 @@ func (v Verifier) PrepareRevisionProofAt(ctx context.Context, request Request, i
 
 // ExecutePreparedRevisionProof performs only fixed-order provider lookup and signature verification.
 func (v Verifier) ExecutePreparedRevisionProof(ctx context.Context, prepared PreparedRevisionProof) (RevisionProofOutcome, RevisionProof, error) {
-	return v.executePreparedRevisionProof(ctx, prepared, nil)
+	return v.executePreparedRevisionProof(ctx, prepared, nil, false)
 }
 
-func (v Verifier) executePreparedRevisionProof(ctx context.Context, prepared PreparedRevisionProof, current *Result) (RevisionProofOutcome, RevisionProof, error) {
+func (v Verifier) executePreparedRevisionProof(ctx context.Context, prepared PreparedRevisionProof, current *Result, allowNull bool) (RevisionProofOutcome, RevisionProof, error) {
 	if ctx == nil || !v.valid() || !prepared.Valid() || prepared.owner != v.revisionOwner {
 		return "", RevisionProof{}, newError(ErrorCodeInternalMisuse, ErrorLocation{}, ErrorDetails{Class: ErrorClassInternal}, nil)
 	}
@@ -514,7 +527,7 @@ func (v Verifier) executePreparedRevisionProof(ctx context.Context, prepared Pre
 		candidate.fact.sets = setFacts
 		signatures.facts[candidate.fact.sequence-1] = candidate.fact
 	}
-	return v.completePreparedRevisionProof(ctx, prepared.input, prepared.base, signatures)
+	return v.completePreparedRevisionProof(ctx, prepared.input, prepared.base, signatures, allowNull)
 }
 
 // revisionSetsFromCurrent projects the already passing current target's
@@ -584,6 +597,8 @@ type revisionBaseProof struct {
 	canonicalWork        int
 	currentCanonicalWork int
 	hashes               RevisionHashFacts
+	legacyDigest         [32]byte
+	hasLegacy            bool
 	originDigest         [32]byte
 	hasOriginDigest      bool
 	// upwardFrom lists the deduplicated A-label From domains whose Domain
@@ -669,7 +684,7 @@ func (p PreparedRevisionProof) Format(state fmt.State, _ rune) {
 // candidates are resolved here, after every signature proof and before the
 // proof state and the replay projection are decided, so an unauthenticated
 // message never triggers a policy query (local interpretation D2).
-func (v Verifier) completePreparedRevisionProof(ctx context.Context, input verificationInput, base revisionBaseProof, signatures revisionSignatureProof) (RevisionProofOutcome, RevisionProof, error) {
+func (v Verifier) completePreparedRevisionProof(ctx context.Context, input verificationInput, base revisionBaseProof, signatures revisionSignatureProof, allowNull bool) (RevisionProofOutcome, RevisionProof, error) {
 	if !base.hashes.Valid() {
 		return "", RevisionProof{}, newError(ErrorCodeInternalMisuse, ErrorLocation{}, ErrorDetails{Class: ErrorClassInternal}, nil)
 	}
@@ -677,7 +692,7 @@ func (v Verifier) completePreparedRevisionProof(ctx context.Context, input verif
 	// checked, so a history that crossed one is never Fully Verified. The
 	// gap is decided last, after every inherited signature passed, in the
 	// Section 14 order where hash validation follows signature checks.
-	if base.history.HadUnavailableBody() {
+	if base.history.HadUnavailableBody() && (!allowNull || base.highestSignature.HasNextDomain()) {
 		return RevisionProofBodyHistoryUnavailable, RevisionProof{}, nil
 	}
 	if outcome, err := v.options.FromAuthorization.resolveUpwardFromCandidates(ctx, base.upwardFrom); err != nil || outcome != "" {
@@ -698,6 +713,13 @@ func (v Verifier) completePreparedRevisionProof(ctx context.Context, input verif
 			domainPolicyLookups: len(base.upwardFrom), providerCalls: signatures.lookups + len(base.upwardFrom),
 			canonicalBytes: signatures.canonicalWork, currentCanonicalBytes: base.currentCanonicalWork, signatureCanonicalBytes: signatures.signatureCanonicalWork, history: base.history.Usage()}, initialized: true,
 	}
+	if base.history.HadUnavailableBody() {
+		proof := RevisionProof{state: RevisionProofLocalPass, draft: DraftBaseline, facts: facts, initialized: true}
+		if !proof.Valid() {
+			return RevisionProofProtocolRejected, RevisionProof{}, nil
+		}
+		return proof.state, proof, nil
+	}
 	exploded := false
 	for _, fact := range signatures.facts {
 		exploded = exploded || fact.flags.exploded
@@ -705,6 +727,7 @@ func (v Verifier) completePreparedRevisionProof(ctx context.Context, input verif
 	var replayProjection ReplayProjection
 	if base.hasOriginDigest {
 		replayProjection = newReplayProjection(base.originDigest, exploded, len(input.signatures) > 1)
+		replayProjection.legacyDigest, replayProjection.hasLegacy = base.legacyDigest, base.hasLegacy
 	}
 	verifierProjection, hasVerifierProjection := v.buildVerifierProjection(input, base, signatures)
 	if proofState == RevisionProofVerified && !hasVerifierProjection {
@@ -805,11 +828,16 @@ func (v Verifier) verifyRevisionBase(ctx context.Context, input verificationInpu
 	if err != nil {
 		return revisionBaseProof{highestSignature: highestSignature, highestInstance: highestInstance, custody: custody, history: walk, canonicalWork: canonicalWork, currentCanonicalWork: currentCanonicalWork, hashes: hashFacts, upwardFrom: upwardFrom}, "", nil
 	}
+	var legacy [32]byte
+	var bridged bool
+	if v.options.Draft06Bridge {
+		legacy, bridged = legacyOriginDigest(state, walk)
+	}
 	originDigest, ok := originReplayDigest(origin)
 	if !ok {
 		return revisionBaseProof{highestSignature: highestSignature, highestInstance: highestInstance, custody: custody, history: walk, canonicalWork: canonicalWork, currentCanonicalWork: currentCanonicalWork, hashes: hashFacts, upwardFrom: upwardFrom}, "", nil
 	}
-	return revisionBaseProof{highestSignature: highestSignature, highestInstance: highestInstance, custody: custody, history: walk, canonicalWork: canonicalWork, currentCanonicalWork: currentCanonicalWork, hashes: hashFacts, originDigest: originDigest, hasOriginDigest: true, upwardFrom: upwardFrom}, "", nil
+	return revisionBaseProof{highestSignature: highestSignature, highestInstance: highestInstance, custody: custody, history: walk, canonicalWork: canonicalWork, currentCanonicalWork: currentCanonicalWork, hashes: hashFacts, legacyDigest: legacy, hasLegacy: bridged, originDigest: originDigest, hasOriginDigest: true, upwardFrom: upwardFrom}, "", nil
 }
 
 // upwardFromCandidates applies the provider-free phase of the Draft-09
@@ -819,6 +847,12 @@ func (v Verifier) verifyRevisionBase(ctx context.Context, input verificationInpu
 // deduplicated A-label From domains whose Domain Policy Records are resolved
 // after every signature proof passed.
 func (v Verifier) upwardFromCandidates(current recipe.State, walk HistoryWalk, signatures []signature.Signature) ([]string, RevisionProofOutcome) {
+	// Section 14.8 applies after reconstruction, independently of hash validation.
+	for _, transition := range walk.transitions {
+		if transition.unchangedFrom {
+			return nil, RevisionProofInvalidRecipe
+		}
+	}
 	plan := historyFromAuthentic(current, walk, signatures)
 	if !plan.accepted || len(plan.upward) > 0 && !v.options.FromAuthorization.subdomainAuthorized() {
 		return nil, RevisionProofFromNotAuthentic
@@ -1180,4 +1214,22 @@ func revisionClockInstantSafe(now time.Time) bool {
 	}
 	_, ok := safeAddDuration(now, signatureFutureTolerance)
 	return ok
+}
+
+// legacyOriginDigest requires the fully reconstructed origin for the migration check.
+func legacyOriginDigest(state recipe.State, walk HistoryWalk) ([32]byte, bool) {
+	transitions := walk.Transitions()
+	if len(transitions) > 0 {
+		last := transitions[len(transitions)-1]
+		var ok bool
+		state, ok = last.ReconstructedState()
+		if !ok || last.ToInstance() != 1 {
+			return [32]byte{}, false
+		}
+	}
+	message, err := state.Materialize()
+	if err != nil {
+		return [32]byte{}, false
+	}
+	return draft06Digest(message)
 }

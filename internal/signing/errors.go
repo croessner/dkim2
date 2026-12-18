@@ -99,6 +99,8 @@ type Algorithm = signature.Algorithm
 const (
 	AlgorithmRSASHA256     = signature.AlgorithmRSASHA256
 	AlgorithmEd25519SHA256 = signature.AlgorithmEd25519SHA256
+	// AlgorithmNISTP384SHA384 identifies ECDSA over SHA-384 on P-384.
+	AlgorithmNISTP384SHA384 = signature.AlgorithmNISTP384SHA384
 	// AlgorithmMLDSA44 is the Draft-09 Section 3.4 pure ML-DSA-44 algorithm.
 	AlgorithmMLDSA44 = signature.AlgorithmMLDSA44
 )

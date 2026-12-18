@@ -102,6 +102,8 @@ const (
 	AlgorithmRSASHA256 = datasource.AlgorithmRSASHA256
 	// AlgorithmEd25519SHA256 identifies Ed25519-SHA256 credentials.
 	AlgorithmEd25519SHA256 = datasource.AlgorithmEd25519SHA256
+	// AlgorithmNISTP384SHA384 identifies ECDSA over SHA-384 on P-384.
+	AlgorithmNISTP384SHA384 = datasource.AlgorithmNISTP384SHA384
 	// AlgorithmMLDSA44 identifies pure ML-DSA-44 credentials.
 	AlgorithmMLDSA44 = datasource.AlgorithmMLDSA44
 )

@@ -29,7 +29,7 @@ type custodyGoldenSignature struct {
 
 // TestDraft09CustodyGoldenVectors locks immutable adjacent custody semantics.
 func TestDraft09CustodyGoldenVectors(t *testing.T) {
-	data, err := os.ReadFile("../../testdata/vectors/draft-ietf-dkim-dkim2-spec-09/custody-crypto-golden.json")
+	data, err := os.ReadFile("../../testdata/vectors/draft-ietf-dkim-dkim2-spec-11/custody-crypto-golden.json")
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
@@ -37,7 +37,7 @@ func TestDraft09CustodyGoldenVectors(t *testing.T) {
 	if err := json.Unmarshal(data, &golden); err != nil {
 		t.Fatalf("json.Unmarshal() error = %v", err)
 	}
-	if golden.Draft != "draft-ietf-dkim-dkim2-spec-09" || len(golden.CustodyCases) == 0 {
+	if golden.Draft != "draft-ietf-dkim-dkim2-spec-11" || len(golden.CustodyCases) == 0 {
 		t.Fatal("custody golden file has wrong or empty draft contract")
 	}
 	for _, test := range golden.CustodyCases {

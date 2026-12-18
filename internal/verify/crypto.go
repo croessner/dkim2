@@ -33,6 +33,13 @@ type signatureDigests struct {
 // sign the input directly is owned by cryptodkim2, the same owner the signer
 // uses.
 func (d signatureDigests) forAlgorithm(algorithm Algorithm) []byte {
+	if algorithm == AlgorithmNISTP384SHA384 {
+		representative, err := cryptodkim2.MessageRepresentative(algorithm, d.input.Bytes())
+		if err != nil {
+			return nil
+		}
+		return representative
+	}
 	representative := d.sha256
 	if cryptodkim2.SignsInputDirectly(algorithm) {
 		// Copied only when an algorithm needs the input itself, so a

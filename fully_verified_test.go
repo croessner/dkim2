@@ -107,3 +107,24 @@ func TestTransitSigningRefusesNullBodyHistory(t *testing.T) {
 		t.Fatalf("next-hop VerifyForRevision() = %q capability=%t error=%v", outcome.Status(), next.Valid(), err)
 	}
 }
+
+// TestLocalPassRequiresExplicitPolicy keeps partial history outside full proof and replay.
+func TestLocalPassRequiresExplicitPolicy(t *testing.T) {
+	const timestamp = int64(1700000000)
+	raw, key := signedPublicHistoriedMessageWithRecipe(t, timestamp, `{"b":null}`)
+	verifier, err := NewVerifier(publicProviderFunc(func(context.Context, PublicKeyQuery) (PublicKeyResult, error) { return FoundRSAPublicKey(key), nil }), WithVerificationClock(func() time.Time { return time.Unix(timestamp, 0) }), WithoutSubdomainFromAuthorization(), WithNullRecipes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := verifier.Verify(t.Context(), NewVerifyRequest(raw, []byte("<>"), [][]byte{[]byte("<rcpt@example.test>")}))
+	if err != nil || !result.Valid() || result.State() != ResultStateLOCALPASS || result.HistoricalContent() != HistoricalStatePartial || result.replayEligible() {
+		t.Fatalf("transport verdict %s %s valid=%t err=%v", result.State(), result.PrimaryReason(), result.Valid(), err)
+	}
+	if _, ok := result.VerifierProjection(); ok {
+		t.Fatal("partial result carried full evidence")
+	}
+	decision, err := EvaluatePolicy(result)
+	if err != nil || decision.Verdict() != PolicyVerdictAccept || decision.PrimaryReason() != PolicyReasonProtocolLocalPass {
+		t.Fatalf("local decision %s %s %v", decision.Verdict(), decision.PrimaryReason(), err)
+	}
+}

@@ -99,7 +99,23 @@ func (d *Deriver) derive(ctx context.Context, identity Identity, frameLabel stri
 		<-d.state.continueHMAC
 	}
 
-	frame := replayHMACFrame(identity, frameLabel, DraftIdentifier)
+	key, err := d.frameKey(identity, frameLabel, DeclarationFrameID)
+	if err != nil || !identity.state.hasLegacy || frameLabel != keyDomainLabel {
+		return key, err
+	}
+	legacy := Identity{state: &identityState{originDigest: identity.state.legacyDigest, hasOriginDigest: true, draft: 2}}
+	alias, err := d.frameKey(legacy, frameLabel, Draft06FrameID)
+	if err != nil {
+		return Key{}, err
+	}
+	key.state.legacy = alias.state
+	return key, nil
+}
+
+// frameKey derives a single domain-separated coordinate under the admitted lifecycle.
+func (d *Deriver) frameKey(identity Identity, frameLabel, draft string) (Key, error) {
+	var key Key
+	frame := replayHMACFrame(identity, frameLabel, draft)
 	mac := hmac.New(sha256.New, d.state.secret[:])
 	if _, err := mac.Write(frame); err != nil {
 		return Key{}, NewError(ErrorCodeInternalInvariant)

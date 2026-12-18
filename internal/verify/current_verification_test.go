@@ -196,7 +196,11 @@ func newCurrentHistoryVerificationFixture(t *testing.T, recipeJSON string) verif
 		t.Fatalf("rsa.GenerateKey() error = %v", err)
 	}
 	headerDigest, bodyDigest := baseMessageDigests(t)
-	previous := historyDigests(t, []byte("From: sender@example.test\r\nSubject:previous\r\n\r\nprevious\r\n"))
+	previousFrom := "sender@example.test"
+	if strings.Contains(recipeJSON, "original@example.test") {
+		previousFrom = "original@example.test"
+	}
+	previous := historyDigests(t, []byte("From: "+previousFrom+"\r\nSubject:previous\r\n\r\nprevious\r\n"))
 	placeholder := base64.StdEncoding.EncodeToString(bytesOf(0xa5, 128))
 	unsignedRaw := currentHistoryRaw(headerDigest, bodyDigest, previous, recipeJSON, placeholder)
 	unsigned := mustParseVerificationMessage(t, unsignedRaw)

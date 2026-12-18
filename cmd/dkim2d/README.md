@@ -190,13 +190,13 @@ YAML scalar typing; quoted placeholders remain strings. Missing or malformed
 variables fail closed, map keys are never expanded, and secret bytes remain in
 their protected files.
 
-`dns export` produces DNS-03 records for operator publication. With the
+`dns export` produces DNS-04 records for operator publication. With the
 explicit per-invocation flag `--domain-policy-strict` it also exports, after
-the key records, the Draft-09 Section 3.8 Domain Policy Record
+the key records, the Draft-11 Section 3.9 Domain Policy Record
 `_domainkey.<domain>. TXT "v=DKIM1; f=strict"` of the onboarded domain, proven
 through the production policy parser. The record forbids subdomains from
 making From header fields of the domain Authentic (Sections 11.1 and 20); it
-affects every Draft-09 verifier, so publish it only after inventorying the
+affects every Draft-11 verifier, so publish it only after inventorying the
 third parties that sign with subdomain keys. The flag is not stored in the
 datasource or journal; a retry against the same artifact must repeat the same
 flag, because a different export is a conflict. `prove` and
@@ -309,7 +309,7 @@ verification:
 default `true`, with the environment name
 `DKIM2D_VERIFICATION_DOMAIN_POLICY_ALLOW_SUBDOMAIN_FROM`; `${NAME}`
 placeholders follow the usual scalar rules and a missing variable fails
-closed. With `true` the verifier applies Draft-09 Sections 7.1 item 3 and
+closed. With `true` the verifier applies Draft-11 Sections 7.1 item 3 and
 11.1: when `d=` is a subdomain of the From domain, the From header field is
 Authentic unless the From domain publishes a Domain Policy Record with
 `f=strict` at `_domainkey.<domain>` (Section 3.8). The record is looked up
@@ -320,14 +320,14 @@ PERMERROR `domain_policy_ambiguous` or `domain_policy_invalid`; a temporary
 DNS failure yields TEMPERROR `domain_policy_temporary`, which the policy
 modes treat like any TEMPERROR. Setting `false` selects the documented local
 downward-only policy: no Domain Policy Record is ever queried and such
-messages are FAIL `from_not_authentic`, which rejects messages that Draft-09
+messages are FAIL `from_not_authentic`, which rejects messages that Draft-11
 defines as PASS. Signers built by the daemon verify incoming chains with the
 same choice; their own `d=` choice is always downward only.
 
 ### Inbound policy mode
 
 `policy.mode` defaults to `strict`; omitting it enables enforcement. Operators
-must select a compatibility policy explicitly when the Draft-09 verifier is
+must select a compatibility policy explicitly when the Draft-11 verifier is
 introduced beside an existing inbound path:
 
 - `strict` accepts `PASS`, rejects `FAIL` and `PERMERROR`, and temporarily
@@ -341,7 +341,7 @@ introduced beside an existing inbound path:
 
 These modes apply only when at least one DKIM2 protocol field family is
 present. A syntactically valid message with neither `Message-Instance` nor
-`DKIM2-Signature` is not a failed verification: it is the Draft-09 Section
+`DKIM2-Signature` is not a failed verification: it is the Draft-11 Section
 14.1 `NONE` state. `/v1/process` returns HTTP 200 with verification and
 authentication state `NONE`, policy verdict `continue` with reason `none`,
 replay `not_checked`, and disposition `continue`. It performs no DNS lookup,
@@ -382,7 +382,7 @@ Milter callback syntax remains fail-closed. The implementation does not infer
 DSN signing authority from message headers, HELO, recipients, suffixes,
 wildcards, tenant defaults, or caller-selected domains. It verifies the
 embedded DKIM2 object first and then chooses the signing domain under
-draft-ietf-dkim-dkim2-spec-09 Section 16.2: only a local `delivery_status`
+draft-ietf-dkim-dkim2-spec-11 Section 16.2: only a local `delivery_status`
 profile domain that relaxed-matches an `rt=` address of the highest
 DKIM2-Signature of the returned original, and whose domain makes the report
 From Authentic, can sign (see below). Otherwise the report leaves unsigned
@@ -424,7 +424,7 @@ Example request template (replace the placeholder with standard padded Base64).
 ```json
 {
   "api_version": "v1",
-  "draft": "draft-ietf-dkim-dkim2-spec-09",
+  "draft": "draft-ietf-dkim-dkim2-spec-11",
   "message": {"raw_rfc5322_base64": "<final report bytes>"},
   "outer_smtp": {"mail_from": "<>", "rcpt_to": ["<sender@example.test>"]},
   "context": {"tenant": "tenant-a"}
@@ -604,7 +604,7 @@ with `signing.backend: disabled`. The environment override is
 
 Behavior change of a stable path (Draft-08 migration): `reporting_domain` used
 to be the signing identity of every Postfix bounce and was signed even when it
-did not match the returned original's `rt=`; Draft-09 Section 16.2 forbids
+did not match the returned original's `rt=`; Draft-11 Section 16.2 forbids
 that. The path, its type, and its validation are unchanged; its meaning is now
 "preferred candidate when matching". Migration: keep the setting only if the
 domain is the recipient domain (or a parent) of the bounced mail you want
@@ -661,8 +661,8 @@ signing:
 For example, an RSA signing operation produces:
 
 ```text
-X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-09;
-    repo=github.com/croessner/dkim2; date=2026-12-16; sw=dkim2d;
+X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-11;
+    repo=github.com/croessner/dkim2; date=2026-12-18; sw=dkim2d;
     action=sign d=example.test a=rsa-sha256;
 ```
 
@@ -677,7 +677,7 @@ non-normative and adapters insert the block contiguously.
 signature, including both algorithms for dual signing. `action=sign` describes
 signature creation, including a transit or delivery-status signature.
 
-This is a local diagnostic convention, not a DKIM2 requirement. Draft-09
+This is a local diagnostic convention, not a DKIM2 requirement. Draft-11
 Section 4 excludes `X-` fields from authentication. Never trust this header as
 an authentication result. Existing informational headers are preserved; each
 successful local operation adds its own. Failure, unsigned/no-op, and inbound
@@ -726,7 +726,7 @@ own relay hubs, internal application sockets), never for an adapter attached
 to an inbound or MX-facing listener. Bounces keep their separate generator-specific routes.
 
 Received `donotmodify` or `donotexplode` spellings are inert unknown flags
-under Draft-09: they never restrict revision, fanout, or external release.
+under Draft-11: they never restrict revision, fanout, or external release.
 Existing fail-closed authorization remains authoritative.
 
 ### Received delivery-status evaluation and propagation
@@ -837,7 +837,7 @@ diagnostic client or another adapter. The datasource is the closed
 [`docs/specs/implementation/datasource-providers.md`](../../docs/specs/implementation/datasource-providers.md).
 The private manifest is `dkim2-private-keys-v1`; every entry binds one exact
 tenant, domain, `originator`, `ordinary_transit`, or `delivery_status` use, opaque datasource
-handle, `rsa-sha256`, `ed25519-sha256`, or `mldsa44` algorithm, canonical Base64 SHA-256
+handle, `rsa-sha256`, `ed25519-sha256`, `nistp384-sha384`, or `mldsa44` algorithm, canonical Base64 SHA-256
 digest of the public SPKI, and direct-child private-key filename. A
 private-key child is one unencrypted PKCS#8 `PRIVATE KEY` PEM whose derived
 public key matches that digest, algorithm, datasource credential, and handle.
@@ -845,8 +845,8 @@ An `mldsa44` key is the seed-only PKCS#8 form (OID 2.16.840.1.101.3.4.3.17,
 the 32-byte seed, 54 octets of DER) that `crypto/x509` and
 `opendkim-manage-go` produce; any other encoding, parameter set, or an
 all-zero seed fails the load. A flat-file profile lists its credentials in
-canonical order `rsa-sha256`, `ed25519-sha256`, `mldsa44` and holds at most
-three. The Draft-07 composite `mldsa44-ed25519-sha512` is not supported (see
+canonical order `rsa-sha256`, `ed25519-sha256`, `nistp384-sha384`, `mldsa44` and holds at most
+four. The Draft-07 composite `mldsa44-ed25519-sha512` is not supported (see
 [`docs/reference/known-limitations.md`](../../docs/reference/known-limitations.md#post-quantum-algorithms));
 a manifest entry, datasource credential, or key that declares it fails the
 complete load.
@@ -863,15 +863,15 @@ The command creates the PEM file with mode `0600` and never replaces an
 existing path. Standard output carries only public material: the
 `public_key_spki` value for the datasource credential, the
 `public_spki_sha256` value for the manifest entry, and the zone-file TXT
-record from the same record owner and DNS-03 parser round trip as the domain
-DNS export. `--algorithm` accepts `rsa-sha256`, `ed25519-sha256`, or
-`mldsa44`; `--rsa-bits` selects 2048, 3072, or 4096 for `rsa-sha256`. An
+record from the same record owner and DNS-04 parser round trip as the domain
+DNS export. `--algorithm` accepts `rsa-sha256`, `ed25519-sha256`, `nistp384-sha384`, or
+`mldsa44`; `--rsa-bits` selects 3072 or 4096 for `rsa-sha256`. An
 `mldsa44` record is `v=DKIM1; k=mldsa44; p=<raw 1312-octet key>` without
-`h=` (DNS-03 Section 4.2, the same form `opendkim-manage-go` publishes);
+`h=` (DNS-04 Section 4.2, the same form `opendkim-manage-go` publishes);
 its 1752-character `p=` value is split into
 TXT strings of at most 255 octets. The OpenDKIM
 bootstrap imports only legacy `rsa` and `ed25519` keys. RSA signing keys
-below 2048 bits are rejected everywhere (signing floor). Unknown fields, duplicate
+below 3072 bits are rejected everywhere (signing floor). Unknown fields, duplicate
 bindings, aliasing children, mixed identities, encrypted or legacy PEM, and
 partial generations fail the complete load. Documentation and test fixtures
 use reserved `.test` identities; operators supply only their own authorized
@@ -952,7 +952,7 @@ replay:
 Memory replay is bounded but process-local. Restart, multiple daemon instances,
 and failover do not share its state.
 
-By default replay counting follows Draft-09 Section 15.1: a message carrying
+By default replay counting follows Draft-11 Section 15.1: a message carrying
 only the originator's `i=1` DKIM2-Signature is a direct delivery, reports the
 replay class `not_eligible`, and touches no store. A receiver that acts on
 every accepted message, such as a public reflector, may set

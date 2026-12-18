@@ -23,6 +23,11 @@ func NewRSANextDomainPublicationRequest(domain string, credential RSASigningCred
 	return NextDomainPublicationRequest{domain: domain, credential: credential.value, valid: credential.Valid()}
 }
 
+// NewP384NextDomainPublicationRequest binds one P384 future credential to its nd= domain.
+func NewP384NextDomainPublicationRequest(domain string, credential P384SigningCredential) NextDomainPublicationRequest {
+	return NextDomainPublicationRequest{domain: domain, credential: credential.value, valid: credential.Valid()}
+}
+
 // NewEd25519NextDomainPublicationRequest binds one Ed25519 future credential to its nd= domain.
 func NewEd25519NextDomainPublicationRequest(domain string, credential Ed25519SigningCredential) NextDomainPublicationRequest {
 	return NextDomainPublicationRequest{domain: domain, credential: credential.value, valid: credential.Valid()}

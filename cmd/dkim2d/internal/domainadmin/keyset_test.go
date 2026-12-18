@@ -31,7 +31,7 @@ func TestKeyGeneratorBuildsCanonicalEd25519DomainAddition(t *testing.T) {
 	intent := testIntent(t, provider.AlgorithmEd25519SHA256)
 	allocation := keysetAllocation(t, intent)
 	defer allocation.Close() //nolint:errcheck // Test cleanup has no recovery.
-	generator, err := newKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, DefaultLimits(), rand.Reader)
+	generator, err := newKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, DefaultLimits(), rand.Reader)
 	if err != nil {
 		t.Fatal("key generator fixture rejected")
 	}
@@ -136,7 +136,7 @@ func TestKeyGeneratorBuildsApprovedRSAAndRejectsUnsafePolicy(t *testing.T) {
 	limits := DefaultLimits()
 	for _, policy := range []KeyPolicy{
 		{RSAModulusBits: 1024, RSAExponent: approvedRSAExponent},
-		{RSAModulusBits: 2048, RSAExponent: 3},
+		{RSAModulusBits: 3072, RSAExponent: 3},
 	} {
 		if generator, err := NewKeyGenerator(policy, limits); err == nil || generator != nil {
 			t.Fatal("unsafe RSA policy accepted")
@@ -145,7 +145,7 @@ func TestKeyGeneratorBuildsApprovedRSAAndRejectsUnsafePolicy(t *testing.T) {
 	intent := testIntent(t, provider.AlgorithmRSASHA256)
 	allocation := keysetAllocation(t, intent)
 	defer allocation.Close() //nolint:errcheck // Test cleanup has no recovery.
-	generator, err := NewKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, limits)
+	generator, err := NewKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, limits)
 	if err != nil {
 		t.Fatal("approved RSA policy rejected")
 	}
@@ -161,19 +161,19 @@ func TestKeyGeneratorAppliesInternalDeadlineAndRejectsEntropyFailure(t *testing.
 	intent := testIntent(t, provider.AlgorithmEd25519SHA256)
 	limits := DefaultLimits()
 	limits.BackendDeadline = 5 * time.Millisecond
-	generator, err := newKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, limits, delayedEntropy{delay: 15 * time.Millisecond})
+	generator, err := newKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, limits, delayedEntropy{delay: 15 * time.Millisecond})
 	if err != nil {
 		t.Fatal("deadline generator fixture rejected")
 	}
 	if !generationFails(t, generator, intent) {
 		t.Fatal("background generation bypassed internal deadline")
 	}
-	generator, _ = newKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, DefaultLimits(), failingEntropy{})
+	generator, _ = newKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, DefaultLimits(), failingEntropy{})
 	if !generationFails(t, generator, intent) {
 		t.Fatal("entropy failure returned a partial key set")
 	}
 	for _, source := range []entropyReader{errorAfterBytesEntropy{}, noProgressEntropy{}, invalidCountEntropy(-1), invalidCountEntropy(1)} {
-		generator, _ = newKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, DefaultLimits(), source)
+		generator, _ = newKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, DefaultLimits(), source)
 		allocation := keysetAllocation(t, intent)
 		done := make(chan bool, 1)
 		go func(allocation *IdentityAllocation) {
@@ -214,7 +214,7 @@ func TestGeneratedKeyValidationRejectsNoncanonicalAndErasesBuffers(t *testing.T)
 	intent := testIntent(t, provider.AlgorithmEd25519SHA256)
 	allocation := keysetAllocation(t, intent)
 	defer allocation.Close() //nolint:errcheck // Test cleanup has no recovery.
-	generator, _ := newKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, DefaultLimits(), rand.Reader)
+	generator, _ := newKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, DefaultLimits(), rand.Reader)
 	keySet, err := generator.Generate(t.Context(), allocation)
 	if err != nil {
 		t.Fatal("key set fixture rejected")

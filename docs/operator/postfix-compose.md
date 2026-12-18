@@ -2,8 +2,8 @@
 
 This guide deploys the implemented daemon and Milter with Postfix while
 preserving the existing trust boundaries. Protocol behavior remains pinned to
-`draft-ietf-dkim-dkim2-spec-09` and the tested
-`draft-ietf-dkim-dkim2-dns-03` behavior. The authoritative HTTP contract remains
+`draft-ietf-dkim-dkim2-spec-11` and the tested
+`draft-ietf-dkim-dkim2-dns-04` behavior. The authoritative HTTP contract remains
 [`docs/specs/openapi/dkim2d.yaml`](../specs/openapi/dkim2d.yaml).
 
 ## Reference map
@@ -157,7 +157,7 @@ Milter route whose signing block contains only the administrative tenant and
 `signing.dsn_domain`. The adapter admits that route only for the exact
 EOH-confirmed `{postfix_internal_origin}=bounce` value. The daemon then verifies
 the complete embedded Draft-09 evidence before datasource access and chooses
-the signing domain under draft-ietf-dkim-dkim2-spec-09 Section 16.2. This
+the signing domain under draft-ietf-dkim-dkim2-spec-11 Section 16.2. This
 permits one route to serve multiple domains without trusting the outer
 envelope or caller-selected domain. Ambiguous, unavailable, malformed, or
 mismatched policy/profile data fails closed.
@@ -953,7 +953,7 @@ READMEs and linked durable specs.
 
 The source-linked Exim adapter, `local_scan()`, transport filter, packaging
 validation, and five-row qualification matrix runner are implemented separately from
-this Postfix deployment. Exim is `unqualified_draft09`: its exact five-row
+this Postfix deployment. Exim is `unqualified_draft11`: its exact five-row
 compatibility report is historical Draft-04 evidence and does not extend this
 Postfix deployment or qualify current Draft-09 bytes. No universal binary
 package or Exim image is claimed.

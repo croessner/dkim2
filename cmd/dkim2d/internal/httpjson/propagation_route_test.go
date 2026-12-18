@@ -907,7 +907,7 @@ func TestDeliveryStatusProjectionMappingIsTotal(t *testing.T) {
 // and mapper. Malformed reports must reach a closed rejection without signing.
 func TestSwitchPostRouteIsolation(t *testing.T) {
 	secret := bytes.Repeat([]byte{0x66}, 32)
-	const body = `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09","message":{"raw_rfc5322_base64":"eA=="},"outer_smtp":{"mail_from":"<>","rcpt_to":["<sender@example.test>"]},"context":{"tenant":"tenant-a"}}`
+	const body = `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-11","message":{"raw_rfc5322_base64":"eA=="},"outer_smtp":{"mail_from":"<>","rcpt_to":["<sender@example.test>"]},"context":{"tenant":"tenant-a"}}`
 	disabled := startPropagateRouteHarness(t)
 	if status, _ := disabled.post(t, switchPostDSNSignPath, switchPostDSNSignCapabilityHeader, secret, body); status != http.StatusForbidden {
 		t.Fatalf("disabled status %d", status)
@@ -981,7 +981,7 @@ func TestSwitchPostSigningHTTP(t *testing.T) {
 	}
 	report = append(report, raw...)
 	report = append(report, "\r\n--dsn-boundary--\r\n"...)
-	body := `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-09","message":{"raw_rfc5322_base64":"` + base64.StdEncoding.EncodeToString(report) + `"},"outer_smtp":{"mail_from":"<>","rcpt_to":["<sender@sender.example>"]},"context":{"tenant":"tenant-a"}}`
+	body := `{"api_version":"v1","draft":"draft-ietf-dkim-dkim2-spec-11","message":{"raw_rfc5322_base64":"` + base64.StdEncoding.EncodeToString(report) + `"},"outer_smtp":{"mail_from":"<>","rcpt_to":["<sender@sender.example>"]},"context":{"tenant":"tenant-a"}}`
 	tampered := bytes.Replace(report, []byte("original body"), []byte("changed body"), 1)
 	for _, invalid := range []string{
 		strings.Replace(body, "<sender@sender.example>", "<other@sender.example>", 1),

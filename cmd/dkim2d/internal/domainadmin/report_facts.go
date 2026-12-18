@@ -10,6 +10,7 @@ type operationReportFacts struct {
 	credentials uint32
 	rsa         uint32
 	ed25519     uint32
+	p384        uint32
 	mldsa44     uint32
 }
 
@@ -46,14 +47,16 @@ func planReportFactsLocked(plan *Plan) (operationReportFacts, bool) {
 			facts.rsa++
 		case provider.AlgorithmEd25519SHA256:
 			facts.ed25519++
+		case provider.AlgorithmNISTP384SHA384:
+			facts.p384++
 		case provider.AlgorithmMLDSA44:
 			facts.mldsa44++
 		default:
 			return operationReportFacts{}, false
 		}
 	}
-	if facts.candidate <= facts.expected || facts.rsa > 1 || facts.ed25519 > 1 || facts.mldsa44 > 1 ||
-		facts.rsa+facts.ed25519+facts.mldsa44 != facts.credentials {
+	if facts.candidate <= facts.expected || facts.rsa > 1 || facts.ed25519 > 1 || facts.p384 > 1 || facts.mldsa44 > 1 ||
+		facts.rsa+facts.ed25519+facts.p384+facts.mldsa44 != facts.credentials {
 		return operationReportFacts{}, false
 	}
 	return facts, true

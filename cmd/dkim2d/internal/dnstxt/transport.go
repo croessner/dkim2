@@ -26,6 +26,7 @@ type messageExchanger interface {
 }
 
 type transportState struct {
+	tcpOnly  bool
 	udp, tcp messageExchanger
 	servers  []string
 	attempts int
@@ -47,7 +48,7 @@ type Transport struct {
 }
 
 // New constructs a TTL-aware transport from the system resolver configuration.
-func New() (*Transport, error) {
+func New(tcpOnly bool) (*Transport, error) {
 	configuration, err := dns.ClientConfigFromFile(defaultResolverConfig)
 	if err != nil || len(configuration.Servers) == 0 || configuration.Port == "" {
 		return nil, dkim2.NewPermanentProviderError()
@@ -65,7 +66,11 @@ func New() (*Transport, error) {
 		attempts = 1
 	}
 	attempts = min(attempts, maximumAttempts)
-	return newTransport(servers, attempts, &dns.Client{Net: "udp"}, &dns.Client{Net: "tcp"})
+	t, err := newTransport(servers, attempts, &dns.Client{Net: "udp", UDPSize: 1232, Timeout: time.Second}, newTCPPool())
+	if err == nil {
+		t.state.tcpOnly = tcpOnly
+	}
+	return t, err
 }
 
 // newTransport constructs a deterministic transport around bounded injected exchangers.
@@ -85,6 +90,11 @@ func newTransport(servers []string, attempts int, udp, tcp messageExchanger) (*T
 
 // LookupTXT resolves one absolute owner and preserves positive or negative TTL evidence.
 func (t *Transport) LookupTXT(ctx context.Context, absoluteName string) (dkim2.TXTLookupResult, error) {
+	return t.LookupKeyTXT(ctx, absoluteName, "")
+}
+
+// LookupKeyTXT uses a stream for ML-DSA-44, including alias continuations.
+func (t *Transport) LookupKeyTXT(ctx context.Context, absoluteName string, algorithm dkim2.Algorithm) (dkim2.TXTLookupResult, error) {
 	if t == nil || t.state == nil || ctx == nil || !dns.IsFqdn(absoluteName) {
 		return dkim2.TXTLookupResult{}, dkim2.NewPermanentProviderError()
 	}
@@ -99,7 +109,7 @@ func (t *Transport) LookupTXT(ctx context.Context, absoluteName string) (dkim2.T
 			return dkim2.TXTLookupResult{}, dkim2.NewPermanentProviderError()
 		}
 		visited[owner] = struct{}{}
-		response, err := t.exchange(ctx, owner)
+		response, err := t.exchange(ctx, owner, t.state.tcpOnly || algorithm == dkim2.AlgorithmMLDSA44)
 		if err != nil {
 			return dkim2.TXTLookupResult{}, err
 		}
@@ -117,13 +127,17 @@ func (t *Transport) LookupTXT(ctx context.Context, absoluteName string) (dkim2.T
 }
 
 // exchange performs bounded resolver failover and TCP retry for truncated UDP answers.
-func (t *Transport) exchange(ctx context.Context, owner string) (*dns.Msg, error) {
+func (t *Transport) exchange(ctx context.Context, owner string, direct bool) (*dns.Msg, error) {
 	query := new(dns.Msg)
 	query.SetQuestion(owner, dns.TypeTXT)
 	query.SetEdns0(1232, false)
 	for range t.state.attempts {
 		for _, server := range t.state.servers {
-			response, _, err := t.state.udp.ExchangeContext(ctx, query.Copy(), server)
+			client := t.state.udp
+			if direct {
+				client = t.state.tcp
+			}
+			response, _, err := client.ExchangeContext(ctx, query.Copy(), server)
 			if err != nil {
 				if ctxErr := ctx.Err(); ctxErr != nil {
 					return nil, ctxErr
@@ -133,7 +147,7 @@ func (t *Transport) exchange(ctx context.Context, owner string) (*dns.Msg, error
 			if response == nil {
 				continue
 			}
-			if response.Truncated {
+			if !direct && response.Truncated {
 				response, _, err = t.state.tcp.ExchangeContext(ctx, query.Copy(), server)
 				if err != nil || response == nil {
 					if ctxErr := ctx.Err(); ctxErr != nil {

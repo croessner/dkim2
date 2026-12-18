@@ -115,7 +115,7 @@ func TestDeriverProducesExactPublishedStorageKey(t *testing.T) {
 
 // TestDraft09IdentitySeparatesEpoch proves the DraftIdentifier rotates otherwise identical replay facts.
 func TestDraft09IdentitySeparatesEpoch(t *testing.T) {
-	if DraftIdentifier != "draft-ietf-dkim-dkim2-spec-09" {
+	if DraftIdentifier != "draft-ietf-dkim-dkim2-spec-11" || DeclarationFrameID != "draft-ietf-dkim-dkim2-spec-09" {
 		t.Fatalf("DraftIdentifier = %q", DraftIdentifier)
 	}
 	source := syntheticIdentitySource{
@@ -156,7 +156,7 @@ func TestReplayKeysSeparateDrafts(t *testing.T) {
 		PropagationKeyDomainLabel: deriver.DerivePropagation,
 	}
 	for label, derive := range derivers {
-		current := replayHMACFrame(identity, label, DraftIdentifier)
+		current := replayHMACFrame(identity, label, DeclarationFrameID)
 		previous := replayHMACFrame(identity, label, previousDraft)
 		if bytes.Equal(current, previous) {
 			t.Fatalf("%s frame does not bind the draft identifier", label)
@@ -627,4 +627,35 @@ func mustDerivedStorageKey(t *testing.T, secret []byte, epoch uint32, source syn
 		t.Fatal(err)
 	}
 	return storage
+}
+
+// TestDraft06Alias pins the original v2 HMAC without admitting an obsolete projection.
+func TestDraft06Alias(t *testing.T) {
+	data, err := hex.DecodeString("63519c8a3d2e4d5f6fb9e689259be264a058a3a9fbc8bb5a9a904bef0e9d9cd5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := NewIdentitySet(originDigestSource{digest: sequenceDigest(0x10)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := set.Identity(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id.state.legacyDigest = [32]byte(data)
+	id.state.hasLegacy = true
+	d, err := NewDeriver(sequenceBytes(0xa0), 0x01020304)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.Close(context.Background()) }()
+	key, err := d.Derive(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alias, ok := key.Draft06Alias()
+	if !ok || storageKeyOf(t, alias) != "dkim2:replay:v1:01020304:nxK4RF2gtOiO-FVQQuMsarmpn2hjabHQ5lPVvgR169A" || storageKeyOf(t, key) == storageKeyOf(t, alias) {
+		t.Fatal("wrong legacy coordinate")
+	}
 }

@@ -673,7 +673,7 @@ func TestCoordinatorRejectsInvalidDependencies(t *testing.T) {
 		{name: "zero publication", revision: harness.revision, routes: harness.routes, publication: &PublicationAuthority{}, authorizer: validAuthorizer, signer: validSigner},
 		{name: "typed nil authorizer", revision: harness.revision, routes: harness.routes, publication: harness.publication, authorizer: nilAuthorizer, signer: validSigner},
 		{name: "typed nil signer", revision: harness.revision, routes: harness.routes, publication: harness.publication, authorizer: validAuthorizer, signer: nilSigner},
-		{name: "widened signer limit", revision: harness.revision, routes: harness.routes, publication: harness.publication, authorizer: validAuthorizer, signer: validSigner, limits: Limits{MaxPrivateSigningCalls: 4}},
+		{name: "widened signer limit", revision: harness.revision, routes: harness.routes, publication: harness.publication, authorizer: validAuthorizer, signer: validSigner, limits: Limits{MaxPrivateSigningCalls: 5}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

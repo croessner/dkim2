@@ -8,7 +8,7 @@ import (
 )
 
 // DraftIdentifier is the exact behavior baseline carried by service results.
-const DraftIdentifier = "draft-ietf-dkim-dkim2-spec-09"
+const DraftIdentifier = "draft-ietf-dkim-dkim2-spec-11"
 
 const hardMaxSignatureFacts = 16
 
@@ -16,6 +16,8 @@ const hardMaxSignatureFacts = 16
 type State string
 
 const (
+	// StateLOCALPASS reports authenticated transport with partial body history.
+	StateLOCALPASS State = "LOCALPASS"
 	// StatePASS reports complete success for the declared authenticated scope.
 	StatePASS State = "PASS"
 	// StateFAIL reports completed verification of a message that is not a
@@ -29,7 +31,7 @@ const (
 
 // Known reports whether state belongs to the closed four-state vocabulary.
 func (s State) Known() bool {
-	return s == StatePASS || s == StateFAIL || s == StatePERMERROR || s == StateTEMPERROR
+	return s == StateLOCALPASS || s == StatePASS || s == StateFAIL || s == StatePERMERROR || s == StateTEMPERROR
 }
 
 // Scope identifies the verified message-state boundary.
@@ -232,6 +234,8 @@ const (
 	AlgorithmRSASHA256 Algorithm = "rsa-sha256"
 	// AlgorithmEd25519SHA256 identifies Ed25519-SHA256.
 	AlgorithmEd25519SHA256 Algorithm = "ed25519-sha256"
+	// AlgorithmNISTP384SHA384 identifies ECDSA over SHA-384 on P-384.
+	AlgorithmNISTP384SHA384 Algorithm = "nistp384-sha384"
 	// AlgorithmMLDSA44 identifies pure ML-DSA-44.
 	AlgorithmMLDSA44 Algorithm = "mldsa44"
 	// AlgorithmUnknown bounds unrecognized algorithm spellings.
@@ -240,7 +244,7 @@ const (
 
 // Known reports whether the algorithm belongs to the bounded service vocabulary.
 func (a Algorithm) Known() bool {
-	return a == AlgorithmRSASHA256 || a == AlgorithmEd25519SHA256 || a == AlgorithmMLDSA44 || a == AlgorithmUnknown
+	return a == AlgorithmRSASHA256 || a == AlgorithmEd25519SHA256 || a == AlgorithmNISTP384SHA384 || a == AlgorithmMLDSA44 || a == AlgorithmUnknown
 }
 
 // SignatureStatus identifies one bounded signature-set outcome.
@@ -294,9 +298,11 @@ func (l Limits) Validate() error {
 
 // Config contains immutable verifier policies and limits.
 type Config struct {
-	Limits          Limits
-	AlgorithmPolicy verify.AlgorithmPolicy
-	Clock           verify.Clock
+	Draft06Bridge    bool
+	AllowNullRecipes bool
+	Limits           Limits
+	AlgorithmPolicy  verify.AlgorithmPolicy
+	Clock            verify.Clock
 }
 
 // DefaultConfig returns restrictive current-verification defaults.

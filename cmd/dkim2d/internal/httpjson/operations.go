@@ -69,7 +69,7 @@ type dsnConstructor func([]byte, []byte, [][]byte, string) (app.DeliveryStatusRe
 
 // mapDSNRequest binds the same closed JSON schema to the authenticated route's constructor.
 func mapDSNRequest(input generated.DSNSignRequest, construct dsnConstructor) (app.DeliveryStatusRequest, error) {
-	if input.ApiVersion != generated.V1 || input.Draft != generated.DraftIetfDkimDkim2Spec09 ||
+	if input.ApiVersion != generated.V1 || input.Draft != generated.DraftIetfDkimDkim2Spec11 ||
 		!validTenant(input.Context.Tenant) {
 		return app.DeliveryStatusRequest{}, newMappingError(MappingInvalidContract)
 	}
@@ -189,7 +189,7 @@ func decodeOperationInput(
 	smtp generated.SMTPInput,
 	signing generated.SigningContext,
 ) (decodedOperationInput, error) {
-	if apiVersion != generated.V1 || draft != generated.DraftIetfDkimDkim2Spec09 ||
+	if apiVersion != generated.V1 || draft != generated.DraftIetfDkimDkim2Spec11 ||
 		message.Fidelity == nil || !message.Fidelity.Valid() ||
 		!validTenant(signing.Tenant) || !validSigningDomain(signing.Domain) {
 		return decodedOperationInput{}, newMappingError(MappingInvalidContract)
@@ -271,7 +271,7 @@ func MapOperationResult(result app.OperationResult) (generated.OperationResponse
 		return generated.OperationResponse{}, newMappingError(MappingInternalContract)
 	}
 	return generated.OperationResponse{
-		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec09,
+		ApiVersion: generated.V1, Draft: generated.DraftIetfDkimDkim2Spec11,
 		Operation: operation, Result: resultClass, Disposition: disposition,
 		Actions: actions,
 	}, nil

@@ -53,7 +53,7 @@ This specification is governed by:
 - `POLICY.md`
 - `docs/ARCHITECTURE.md`
 - `docs/specs/openapi/dkim2d.yaml`
-- `draft-ietf-dkim-dkim2-spec-09`, Section 10.5 (`mf=`), Section 10.6 (`rt=`),
+- `draft-ietf-dkim-dkim2-spec-11`, Section 10.5 (`mf=`), Section 10.6 (`rt=`),
   Section 10.7 (`nd=`), Section 12.3 (custody schemes), Section 14.4 (domain
   alignment), and Sections 16 through 16.4
 - `docs/specs/draft-06-migration-disposition.md`, which records that Draft-06
@@ -73,7 +73,7 @@ This specification is governed by:
 - `Makefile`
 
 If these sources disagree, implementation stops until the durable authority is
-reconciled. The active protocol baseline is `draft-ietf-dkim-dkim2-spec-09`.
+reconciled. The active protocol baseline is `draft-ietf-dkim-dkim2-spec-11`.
 Section numbers cited here are Draft-09 numbers unless a citation names
 another draft explicitly.
 
@@ -263,7 +263,7 @@ Out of scope:
 - any Postfix patch; the propagation path needs none;
 - Milter-side DSN generation or envelope mutation;
 - generic Exim integration beyond documenting that Exim can route to the same
-  LMTP endpoint; Exim remains `unqualified_draft09`;
+  LMTP endpoint; Exim remains `unqualified_draft11`;
 - recipient-group signing, Bcc disclosure, and the multi-recipient originator
   path;
 - automatic sender-rewriting for forwarded mail; the deployment must already
@@ -1188,7 +1188,7 @@ Unit tests, library:
   preserved and invalid status code fallback to `5.0.0`, ENVID copy and
   invalid ENVID drop, conditional `Original-Recipient` copy,
   and byte-exact golden vectors under
-  `testdata/vectors/draft-ietf-dkim-dkim2-spec-09/`;
+  `testdata/vectors/draft-ietf-dkim-dkim2-spec-11/`;
 - report generation: closed template output, absence of every forbidden field,
   presence of every RFC 3464 required field, deterministic bytes, CRLF
   discipline, and a test proving the status code and ENVID are the only

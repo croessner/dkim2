@@ -36,6 +36,16 @@ const (
 
 // HeaderHashInput builds DKIM2 Section 6.2 canonical header hash input.
 func (c Canonicalizer) HeaderHashInput(headers rawmsg.HeaderBlock) (ByteInput, error) {
+	return c.headerInput(headers, false)
+}
+
+// Draft06ReplayHeader computes only the retired replay coordinate, never a signature input.
+func (c Canonicalizer) Draft06ReplayHeader(headers rawmsg.HeaderBlock) (ByteInput, error) {
+	return c.headerInput(headers, true)
+}
+
+// headerInput keeps the two historical exclusions confined to migration.
+func (c Canonicalizer) headerInput(headers rawmsg.HeaderBlock, legacy bool) (ByteInput, error) {
 	if !headers.Initialized() {
 		return ByteInput{}, newError(ErrorCodeMalformedState, ErrorLocation{Kind: KindHeaderHashInput}, ErrorDetails{Class: ErrorClassMalformed}, nil)
 	}
@@ -48,6 +58,9 @@ func (c Canonicalizer) HeaderHashInput(headers rawmsg.HeaderBlock) (ByteInput, e
 	excludedCounts := ExcludedHeaderCounts{}
 	for _, field := range fields {
 		nameLower := field.NameLower()
+		if legacy && (nameLower == "vbr-info" || nameLower == "auto-submitted") {
+			continue
+		}
 		if countExcludedHeader(nameLower, &excludedCounts) {
 			continue
 		}

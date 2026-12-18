@@ -81,6 +81,15 @@ func TestValidResultEnforcesModeDispositionAndActionMatrix(t *testing.T) {
 			result: Result{Operation: operationDSNSign, Result: resultPass, Outcome: DispositionContinue, Actions: originator},
 		},
 		{
+			name: "inbound localpass", mode: modeInbound, authservID: testAuthservID,
+			result: Result{Operation: operationProcess, Result: resultLocalPass, Outcome: DispositionAccept, Actions: []Action{{Kind: ActionAddHeader, Name: headerAuthResults, Value: testAuthservID + "; dkim2=localpass"}}},
+			valid:  true,
+		},
+		{
+			name: "localpass cannot authorize revision", mode: modeTransit,
+			result: Result{Operation: operationRevise, Result: resultLocalPass, Outcome: DispositionAccept, Actions: revision},
+		},
+		{
 			name: "inbound exact report", mode: modeInbound, authservID: testAuthservID,
 			result: Result{
 				Operation: operationProcess, Result: resultPass, Outcome: DispositionAccept,

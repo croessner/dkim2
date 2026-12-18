@@ -108,6 +108,23 @@ func (s Snapshot) Verification() VerificationConfig {
 // Valid reports whether the view belongs to a parsed snapshot.
 func (c VerificationConfig) Valid() bool { return c.state != nil }
 
+// AllowedAlgorithms returns a detached inbound signature policy.
+func (c VerificationConfig) AllowedAlgorithms() []dkim2.Algorithm {
+	if c.state == nil {
+		return nil
+	}
+	return slices.Clone(c.state.algorithms)
+}
+
+// Draft06Bridge enables reconstructing the legacy replay coordinate.
+func (c VerificationConfig) Draft06Bridge() bool { return c.state != nil && c.state.bridge06 }
+
+// Draft06Bridge requires a second check against the retired storage frame.
+func (c ReplayConfig) Draft06Bridge() bool { return c.state != nil && c.state.bridge06 }
+
+// AllowNullRecipes permits partial body history on inbound verification.
+func (c VerificationConfig) AllowNullRecipes() bool { return c.state != nil && c.state.allowNull }
+
 // AllowSubdomainFrom reports whether the verifier applies the Draft-09
 // Section 11.1 upward Authentic From match through Domain Policy Records
 // (verification.domain_policy.allow_subdomain_from, default true). False is
@@ -746,6 +763,9 @@ func (c ServerConfig) AdmissionWait() time.Duration {
 	}
 	return c.state.admissionWait
 }
+
+// TCPOnly forces every resolver query onto TCP.
+func (c DNSConfig) TCPOnly() bool { return c.state != nil && c.state.tcpOnly }
 
 // LookupTimeout returns the bounded DNS lookup budget.
 func (c DNSConfig) LookupTimeout() time.Duration {

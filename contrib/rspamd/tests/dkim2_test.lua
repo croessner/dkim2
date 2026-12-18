@@ -28,7 +28,7 @@ local function response(state, verdict, replay, actions)
   })[verdict]
   return {
     api_version = 'v1',
-    draft = 'draft-ietf-dkim-dkim2-spec-09',
+    draft = 'draft-ietf-dkim-dkim2-spec-11',
     verification = {
       state = state, primary_reason = 'none', scope = 'current',
       historical_content = 'not_evaluated', historical_signatures = 'not_evaluated',
@@ -292,6 +292,24 @@ assert(contains(direct_delivery.symbols, 'DKIM2_PASS'))
 assert(contains(direct_delivery.symbols, 'DKIM2_REPLAY_NOT_ELIGIBLE'))
 assert(not contains(direct_delivery.symbols, 'DKIM2_SERVICE_ERROR'))
 
+-- Only explicit partial chain coverage may carry a LOCALPASS report.
+pending_response = response('LOCALPASS', 'accept', 'not_checked', {
+  { type = 'add_header', name = 'Authentication-Results', value = 'mx.example.test; dkim2=localpass' },
+})
+pending_response.verification.scope = 'chain'
+pending_response.verification.historical_content = 'partial'
+pending_response.verification.historical_signatures = 'complete'
+pending_response.policy.primary_reason = 'protocol_localpass'
+pending_response.policy.findings[1].reason = 'protocol_localpass'
+local partial = new_task({ ['Message-Instance'] = true })
+callback(partial)
+assert(contains(partial.symbols, 'DKIM2_LOCALPASS'))
+assert(not contains(partial.symbols, 'DKIM2_PASS'))
+pending_response.replay.class = 'first_seen'
+local forged = new_task({ ['Message-Instance'] = true })
+callback(forged)
+assert(contains(forged.symbols, 'DKIM2_SERVICE_ERROR'))
+
 -- A skipped replay beside PASS/accept is an incoherent daemon response.
 pending_response = response('PASS', 'accept', 'not_checked', {
   { type = 'add_header', name = 'Authentication-Results', value = 'mx.example.test; dkim2=pass' },
@@ -327,7 +345,7 @@ projected.policy.mode = 'strict'
 projected.policy.primary_reason = 'protocol_pass'
 projected.verifier_projection = {
   schema = 'dkim2.verifier-projection.v1',
-  draft = 'draft-ietf-dkim-dkim2-spec-09',
+  draft = 'draft-ietf-dkim-dkim2-spec-11',
   binding_algorithm = 'sha-256',
   binding = string.rep('A', 43) .. '=',
   hops = {

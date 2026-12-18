@@ -18,7 +18,17 @@ type Key struct {
 
 // keyState owns the protected immutable storage representation.
 type keyState struct {
+	legacy  *keyState
 	storage [storageKeyByteLength]byte
+}
+
+// Draft06Alias returns the distinct legacy key only for a migration-enabled verified origin.
+func (k Key) Draft06Alias() (Key, bool) {
+	if !k.Valid() || k.state.legacy == nil {
+		return Key{}, false
+	}
+	alias := Key{state: k.state.legacy}
+	return alias, alias.Valid()
 }
 
 // Valid reports whether the capability has the exact protected storage grammar.

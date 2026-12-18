@@ -7,8 +7,13 @@ import (
 )
 
 const (
+	// Draft06FrameID is restricted to the retired canonical-byte coordinate.
+	Draft06FrameID = "draft-ietf-dkim-dkim2-spec-06"
+	// DeclarationFrameID freezes the declaration and HMAC framing independently
+	// of verifier admission. Change it only when replay equality changes.
+	DeclarationFrameID = "draft-ietf-dkim-dkim2-spec-09"
 	// DraftIdentifier is the exact behavior baseline bound into replay identities.
-	DraftIdentifier         = "draft-ietf-dkim-dkim2-spec-09"
+	DraftIdentifier         = "draft-ietf-dkim-dkim2-spec-11"
 	identityRedactedText    = "replay_identity"
 	identitySetRedactedText = "replay_identity_set"
 )
@@ -38,6 +43,8 @@ type Identity struct{ state *identityState }
 
 // identityState owns immutable authenticated origin material.
 type identityState struct {
+	legacyDigest    [32]byte
+	hasLegacy       bool
 	originDigest    [32]byte
 	hasOriginDigest bool
 	recipientDigest [32]byte
@@ -89,6 +96,9 @@ func NewIdentitySet(source IdentitySource) (set IdentitySet, resultErr error) {
 			return IdentitySet{}, NewError(ErrorCodeInvalidRequest)
 		}
 		identity := Identity{state: &identityState{originDigest: digest, hasOriginDigest: true, draft: 2}}
+		if bridge, ok := source.(interface{ Draft06Digest() ([32]byte, bool) }); ok {
+			identity.state.legacyDigest, identity.state.hasLegacy = bridge.Draft06Digest()
+		}
 		return IdentitySet{state: &identitySetState{identity: identity, identities: []Identity{identity}, exploded: origin.Exploded(), eligible: origin.ReplayEligible(), valid: true}}, nil
 	}
 	legacy, ok := source.(legacyIdentitySource)

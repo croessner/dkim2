@@ -493,7 +493,7 @@ func stagedDNSFixture(
 	if err != nil {
 		t.Fatal("construct DNS plan")
 	}
-	generator, err := NewKeyGenerator(KeyPolicy{RSAModulusBits: 2048, RSAExponent: approvedRSAExponent}, limits)
+	generator, err := NewKeyGenerator(KeyPolicy{RSAModulusBits: 3072, RSAExponent: approvedRSAExponent}, limits)
 	if err != nil {
 		_ = plan.Close()
 		t.Fatal("construct DNS key generator")

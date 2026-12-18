@@ -1,6 +1,6 @@
 {
   "schema": "dkim2.go-api.v1",
-  "base_revision": "5a8fa6e593f95107edece66223a8ac4e288a0093",
-  "api_sha256": "1bb0d1b1b1cb096edb9453d75996fd0c9d80ece52d31edc719b68cef41a36f4a",
-  "declarations": 933
+  "base_revision": "6f70a66ec93264701b50eafc2709d87b1ed20d06",
+  "api_sha256": "06928e992d24f209c0f17cc1afaaade41642327b9eaaba4b1b3135b59ebc0943",
+  "declarations": 946
 }

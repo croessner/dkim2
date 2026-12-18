@@ -1,6 +1,7 @@
 package dkim2
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"crypto/rsa"
@@ -73,6 +74,37 @@ func (c RSASigningCredential) GoString() string { return c.String() }
 
 // Format routes every credential formatting form through the redacted summary.
 func (c RSASigningCredential) Format(state fmt.State, _ rune) {
+	_, _ = io.WriteString(state, c.String())
+}
+
+// P384SigningCredential is one immutable P384-SHA384 public credential
+// paired with an opaque private-key handle.
+type P384SigningCredential struct{ value signing.Credential }
+
+// NewP384SigningCredential validates and snapshots one P384-SHA384 credential.
+func NewP384SigningCredential(selector string, publicKey *ecdsa.PublicKey, handle PrivateKeyHandle) (P384SigningCredential, error) {
+	value, err := signing.NewCredential(selector, signing.AlgorithmNISTP384SHA384, publicKey, handle.value, signing.DefaultLimits())
+	if err != nil {
+		return P384SigningCredential{}, mapSigningError(err)
+	}
+	return P384SigningCredential{value: value}, nil
+}
+
+// Valid reports whether the P384 credential remains coherent.
+func (c P384SigningCredential) Valid() bool {
+	return c.value.Valid() && c.value.Algorithm() == signing.AlgorithmNISTP384SHA384
+}
+
+// String returns a constant secret-safe credential summary.
+func (c P384SigningCredential) String() string {
+	return "dkim2.P384SigningCredential{redacted}"
+}
+
+// GoString returns the constant secret-safe credential Go representation.
+func (c P384SigningCredential) GoString() string { return c.String() }
+
+// Format routes every credential formatting form through the redacted summary.
+func (c P384SigningCredential) Format(state fmt.State, _ rune) {
 	_, _ = io.WriteString(state, c.String())
 }
 
@@ -151,6 +183,9 @@ type SigningCredential interface {
 // signingCredential returns the internal RSA credential.
 func (c RSASigningCredential) signingCredential() signing.Credential { return c.value }
 
+// signingCredential returns the internal P384 credential.
+func (c P384SigningCredential) signingCredential() signing.Credential { return c.value }
+
 // signingCredential returns the internal Ed25519 credential.
 func (c Ed25519SigningCredential) signingCredential() signing.Credential { return c.value }
 
@@ -158,10 +193,10 @@ func (c Ed25519SigningCredential) signingCredential() signing.Credential { retur
 func (c MLDSA44SigningCredential) signingCredential() signing.Credential { return c.value }
 
 // SigningProfile is an immutable canonical signing domain with one
-// credential for each of up to three signable algorithms. The emitted s= tag
-// joins the classical credentials (rsa-sha256, ed25519-sha256) as one
+// credential for each of up to four signable algorithms. The emitted s= tag
+// joins the classical credentials (rsa-sha256, ed25519-sha256, nistp384-sha384) as one
 // sig-all group and puts an mldsa44 credential in a separate sig-any
-// alternative after "|" (Draft-09 Section 10.9 phased deployment).
+// alternative after "|" (Draft-11 Section 10.9 phased deployment).
 type SigningProfile struct{ value signing.Profile }
 
 // NewProjectedSigningProfile seals one already validated internal datasource
@@ -181,6 +216,11 @@ func NewRSASigningProfile(domain string, credential RSASigningCredential) (Signi
 	return newSigningProfile(domain, []signing.Credential{credential.value})
 }
 
+// NewP384SigningProfile constructs a single-algorithm P384-SHA384 profile.
+func NewP384SigningProfile(domain string, credential P384SigningCredential) (SigningProfile, error) {
+	return newSigningProfile(domain, []signing.Credential{credential.value})
+}
+
 // NewEd25519SigningProfile constructs a single-algorithm Ed25519-SHA256 profile.
 func NewEd25519SigningProfile(domain string, credential Ed25519SigningCredential) (SigningProfile, error) {
 	return newSigningProfile(domain, []signing.Credential{credential.value})
@@ -194,7 +234,7 @@ func NewMLDSA44SigningProfile(domain string, credential MLDSA44SigningCredential
 // NewSigningProfile constructs a profile from one credential per algorithm in
 // any order; the profile owner sorts them into the canonical signing order
 // and rejects duplicate algorithms, duplicate selectors (across every s=
-// group), nil credentials, and more than three credentials.
+// group), nil credentials, and more than four credentials.
 func NewSigningProfile(domain string, credentials ...SigningCredential) (SigningProfile, error) {
 	values := make([]signing.Credential, 0, len(credentials))
 	for _, credential := range credentials {

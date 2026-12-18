@@ -15,7 +15,7 @@ import (
 func validOperationFixture() generated.OperationResponse {
 	return generated.OperationResponse{
 		ApiVersion:  generated.V1,
-		Draft:       generated.DraftIetfDkimDkim2Spec09,
+		Draft:       generated.DraftIetfDkimDkim2Spec11,
 		Operation:   generated.Sign,
 		Result:      generated.OperationResponseResultPass,
 		Disposition: generated.DispositionAccept,
@@ -253,7 +253,7 @@ func validProcessFixture() generated.ProcessResponse {
 			Value: "mx.example.test; dkim2=pass",
 		}},
 		ApiVersion: generated.V1, Disposition: generated.DispositionAccept,
-		Draft: generated.DraftIetfDkimDkim2Spec09,
+		Draft: generated.DraftIetfDkimDkim2Spec11,
 		Authentication: generated.AuthenticationResult{
 			PrimaryReason: generated.AuthenticationResultPrimaryReasonNone,
 			State:         generated.PASS,
@@ -300,7 +300,7 @@ func TestDraft09PermanentReasonsDoNotDefer(t *testing.T) {
 		value := validProcessFixture()
 		value.Actions = generated.ActionPlan{}
 		value.Disposition = generated.DispositionReject
-		value.Draft = generated.DraftIetfDkimDkim2Spec09
+		value.Draft = generated.DraftIetfDkimDkim2Spec11
 		value.Verification.State = generated.PERMERROR
 		value.Verification.PrimaryReason = reason
 		value.Authentication.State = generated.PERMERROR
@@ -347,7 +347,7 @@ func TestInteropInfoOperationAdmission(t *testing.T) {
 	for _, operation := range []generated.OperationResponseOperation{generated.Sign, generated.Revise} {
 		value := validOperationFixture()
 		value.Operation = operation
-		info := generated.AddHeaderAction{Type: generated.AddHeader, Name: generated.XDKIM2Info, Value: " draft=ietf-dkim-dkim2-spec-09; sw=dkim2d;"}
+		info := generated.AddHeaderAction{Type: generated.AddHeader, Name: generated.XDKIM2Info, Value: " draft=ietf-dkim-dkim2-spec-11; sw=dkim2d;"}
 		value.Actions = append(value.Actions, info)
 		body, err := json.Marshal(value)
 		if err != nil {
@@ -415,5 +415,43 @@ func TestProcessAdmissionMarksTemporaryKeyTempfail(t *testing.T) {
 		if err != nil || response.Reason() != wantReason {
 			t.Fatalf("%s: response reason mismatch error=%v", testCase.name, err)
 		}
+	}
+}
+
+// TestLocalPassPolicyCoherence rejects a local-only reason hidden inside full verification.
+func TestLocalPassPolicyCoherence(t *testing.T) {
+	value := validProcessFixture()
+	value.Policy.PrimaryReason = generated.ProtocolLocalpass
+	if validProcessMatrix(value) {
+		t.Error("PASS accepted a LOCALPASS primary reason")
+	}
+	value = validProcessFixture()
+	value.Policy.Findings = append(value.Policy.Findings, generated.PolicyFinding{Reason: generated.ProtocolLocalpass, Severity: generated.Info})
+	if validProcessMatrix(value) {
+		t.Error("PASS accepted a hidden LOCALPASS finding")
+	}
+	value = validProcessFixture()
+	value.Verification.State = generated.LOCALPASS
+	value.Authentication.State = generated.LOCALPASS
+	value.Verification.HistoricalContent = generated.VerificationResultHistoricalContentPartial
+	value.VerifierProjection = nil
+	value.Actions = nil
+	value.Replay.Class = generated.NotChecked
+	value.Policy.PrimaryReason = generated.ProtocolLocalpass
+	value.Policy.Findings[0].Reason = generated.ProtocolLocalpass
+	if !validProcessMatrix(value) {
+		t.Error("coherent LOCALPASS rejected")
+	}
+	value.Policy.Mode = generated.Testing
+	value.Policy.PrimaryReason = generated.TestingModeObserve
+	value.Policy.Verdict = generated.PolicyResultVerdictContinue
+	value.Disposition = generated.DispositionContinue
+	value.Policy.Findings = append(value.Policy.Findings, generated.PolicyFinding{Reason: generated.TestingModeObserve, Severity: generated.Warning})
+	if !validProcessMatrix(value) {
+		t.Error("testing LOCALPASS rejected")
+	}
+	value.Policy.Findings[0].Reason = generated.ProtocolPass
+	if validProcessMatrix(value) {
+		t.Error("testing concealed a contradictory PASS finding")
 	}
 }

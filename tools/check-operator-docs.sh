@@ -307,13 +307,13 @@ for reference in draft-issues.md compatibility.md known-limitations.md; do
 done
 
 for required in \
-  'draft-ietf-dkim-dkim2-spec-09' \
-  'draft-ietf-dkim-dkim2-dns-03' \
+  'draft-ietf-dkim-dkim2-spec-11' \
+  'draft-ietf-dkim-dkim2-dns-04' \
   '127.0.0.1:2525' \
   'milter_protocol = 6' \
   'milter_default_action = tempfail' \
   'Exim' \
-  'unqualified_draft09' \
+  'unqualified_draft11' \
   'LDAP' \
   'SQL' \
   'PostgreSQL' \
@@ -323,8 +323,8 @@ for required in \
   grep -Fq "$required" "$guide"
 done
 
-grep -Fq 'draft-ietf-dkim-dkim2-spec-09' README.md
-grep -Fq 'unqualified_draft09' README.md
+grep -Fq 'draft-ietf-dkim-dkim2-spec-11' README.md
+grep -Fq 'unqualified_draft11' README.md
 
 # The walkthrough is the conceptual map; it must stay indexed, pinned to the
 # same baselines, and must not restate the procedure it links to.
@@ -332,10 +332,10 @@ for reference in README.md docs/reference/README.md; do
   grep -Fq 'operator/deployment-walkthrough.md' "$reference"
 done
 for required in \
-  'draft-ietf-dkim-dkim2-spec-09' \
-  'draft-ietf-dkim-dkim2-dns-03' \
+  'draft-ietf-dkim-dkim2-spec-11' \
+  'draft-ietf-dkim-dkim2-dns-04' \
   'postfix-compose.md' \
-  'unqualified_draft09' \
+  'unqualified_draft11' \
   'milter_reconstructed_crlf' \
   'lmtp_delivered_crlf' \
   '{postfix_internal_origin}' \
@@ -370,11 +370,11 @@ done
 grep -Fq 'docs/guide/README.md' README.md
 grep -Fq 'guide/README.md' docs/reference/README.md
 for required in \
-  'draft-ietf-dkim-dkim2-spec-09' \
-  'draft-ietf-dkim-dkim2-dns-03'; do
+  'draft-ietf-dkim-dkim2-spec-11' \
+  'draft-ietf-dkim-dkim2-dns-04'; do
   grep -Fq "$required" docs/guide/README.md
 done
-grep -Fq 'unqualified_draft09' docs/guide/exim-quickstart.md
+grep -Fq 'unqualified_draft11' docs/guide/exim-quickstart.md
 grep -Fq '{postfix_internal_origin}' docs/guide/postfix-quickstart.md
 for command in 'dkim2d datasource key generate' 'dkim2d validate'; do
   grep -Fq "$command" docs/guide/keys-and-dns.md
@@ -391,7 +391,7 @@ for document in \
   docs/reference/known-limitations.md \
   docs/reference/release-candidate.md \
   "$exim_operations"; do
-  grep -Fq 'unqualified_draft09' "$document"
+  grep -Fq 'unqualified_draft11' "$document"
 done
 for required in \
   'duplicate_hash_algorithm' \
@@ -604,7 +604,7 @@ done
 for document in README.md "$guide"; do
   grep -Fq 'Exim adapter' "$document"
   grep -Fq 'matrix' "$document"
-  grep -Fq 'unqualified_draft09' "$document"
+  grep -Fq 'unqualified_draft11' "$document"
   grep -Fq 'LDAP' "$document"
   grep -Fq 'SQL' "$document"
   refute 'deferred_ldap_sql_migration' "$document"
@@ -622,5 +622,5 @@ refute_pattern \
   --include='*.md' --include='*.yaml' --include='*.cf'
 
 # Current companion authority is separate from immutable historical reports.
-grep -Fq draft-ietf-dkim-dkim2-dns-03 docs/specs/companion-conformance.md
-grep -Fq draft-ietf-dkim-dkim2-dns-03 docs/ARCHITECTURE.md
+grep -Fq draft-ietf-dkim-dkim2-dns-04 docs/specs/companion-conformance.md
+grep -Fq draft-ietf-dkim-dkim2-dns-04 docs/ARCHITECTURE.md

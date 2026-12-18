@@ -14,7 +14,7 @@ import (
 	"github.com/croessner/dkim2/internal/recipe"
 )
 
-const generationGoldenDraft09 = "draft-ietf-dkim-dkim2-spec-09"
+const generationGoldenDraft09 = "draft-ietf-dkim-dkim2-spec-11"
 
 type retainedGenerationFixture struct {
 	Draft           string                   `json:"draft"`
@@ -104,7 +104,7 @@ func TestRetainedGenerationDraft09Evidence(t *testing.T) {
 // loadRetainedGenerationFixture reads the combined serializer-only and reachable generation fixture.
 func loadRetainedGenerationFixture(t *testing.T) retainedGenerationFixture {
 	t.Helper()
-	data, err := os.ReadFile("testdata/golden/recipe-generation-draft-ietf-dkim-dkim2-spec-09.json")
+	data, err := os.ReadFile("testdata/golden/recipe-generation-draft-ietf-dkim-dkim2-spec-11.json")
 	if err != nil {
 		t.Fatal("retained generation fixture read failed")
 	}
@@ -337,7 +337,7 @@ func retainedLiteralPolicyKnown(value string) bool {
 
 // TestRetainedGenerationFixtureRejectsSchemaDrift proves strict decoding and exact inventories are non-vacuous.
 func TestRetainedGenerationFixtureRejectsSchemaDrift(t *testing.T) {
-	data, err := os.ReadFile("testdata/golden/recipe-generation-draft-ietf-dkim-dkim2-spec-09.json")
+	data, err := os.ReadFile("testdata/golden/recipe-generation-draft-ietf-dkim-dkim2-spec-11.json")
 	if err != nil {
 		t.Fatal("retained generation fixture read failed")
 	}
@@ -345,7 +345,7 @@ func TestRetainedGenerationFixtureRejectsSchemaDrift(t *testing.T) {
 	if _, err := decodeRetainedGenerationFixture(unknownField); err == nil {
 		t.Fatal("strict retained fixture decoder accepted an unknown field")
 	}
-	duplicateField := bytes.Replace(data, []byte("\"draft\": \"draft-ietf-dkim-dkim2-spec-09\","), []byte("\"draft\": \"draft-ietf-dkim-dkim2-spec-09\",\n  \"draft\": \"draft-ietf-dkim-dkim2-spec-09\","), 1)
+	duplicateField := bytes.Replace(data, []byte("\"draft\": \"draft-ietf-dkim-dkim2-spec-11\","), []byte("\"draft\": \"draft-ietf-dkim-dkim2-spec-11\",\n  \"draft\": \"draft-ietf-dkim-dkim2-spec-11\","), 1)
 	if _, err := decodeRetainedGenerationFixture(duplicateField); err == nil {
 		t.Fatal("strict retained fixture decoder accepted a duplicate object member")
 	}

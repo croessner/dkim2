@@ -10,8 +10,8 @@ state layout, lifecycle, backup, and rollback are in
 repeating it. For a gentler, example-driven introduction start with the
 [administrator guides](../guide/README.md).
 
-Protocol behavior is pinned to `draft-ietf-dkim-dkim2-spec-09` with the
-tested `draft-ietf-dkim-dkim2-dns-03` DNS behavior. Where the draft leaves a
+Protocol behavior is pinned to `draft-ietf-dkim-dkim2-spec-11` with the
+tested `draft-ietf-dkim-dkim2-dns-04` DNS behavior. Where the draft leaves a
 choice to local policy, this page says so. Where this implementation makes a
 recorded interpretation, it is named as one. The authoritative HTTP contract
 is [`docs/specs/openapi/dkim2d.yaml`](../specs/openapi/dkim2d.yaml), and the
@@ -113,7 +113,7 @@ flowchart LR
 | `dkim2-milter` in mode `postfix_dsn` | Milter on `non_smtpd_milters` for locally generated bounces; calls `POST /v1/dsn/sign` only after the exact `{postfix_internal_origin}=bounce` macro | The DSN signing capability | Any other capability; it must not be shared with any other adapter or client |
 | `dkim2-dsn-propagator` | MTA-neutral LMTP adapter; calls `POST /v1/dsn/propagate` and `/commit`, re-injects the rebuilt notification | The propagation capability | The process, sign, revise, or DSN signing capability |
 | Rspamd module (`contrib/rspamd`) | Alternative inbound consumer of `POST /v1/process` from inside Rspamd | The process capability | Any signing capability; it cannot sign bounces because Rspamd does not expose the origin macro |
-| `dkim2-exim` | Source-linked Exim `local_scan()` inbound service plus one-shot originator and ordinary-transit transport filters; capability `unqualified_draft09` | The capability of its configured operation | Draft-09 qualification evidence |
+| `dkim2-exim` | Source-linked Exim `local_scan()` inbound service plus one-shot originator and ordinary-transit transport filters; capability `unqualified_draft11` | The capability of its configured operation | Draft-09 qualification evidence |
 | `dkim2ctl` | Generated-client smoke and fixture runner for a test deployment | Whichever route capabilities the operator hands it for that test | Operator mutation commands |
 | Signing datasource | Flat-file, LDAP, PostgreSQL, MySQL, or MariaDB source of signing profiles, policies, and native keys | Immutable committed generations | A signing capability of its own |
 | Replay store | Redis or Valkey (standalone, Sentinel, or cluster), process-local memory, or explicitly disabled; first-seen coordinates and propagation coordinates | Privacy-preserving HMAC-derived keys | Message content, addresses |
@@ -755,7 +755,7 @@ qualification claim for any MTA other than Postfix.
 - A Milter-reconstructed message is `milter_reconstructed_crlf` evidence,
   not raw wire bytes; Postfix's own `Received` field is outside it. The
   Postfix and Milter qualification is the implemented adapter path.
-- Exim is `unqualified_draft09`: the adapter is implemented, but its five-row
+- Exim is `unqualified_draft11`: the adapter is implemented, but its five-row
   evidence is historical Draft-04 evidence and does not qualify the Draft-09
   candidate.
 - `postfix_dsn` requires upstream provenance and real-Postfix qualification of

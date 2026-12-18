@@ -571,13 +571,13 @@ func (e Disposition) Valid() bool {
 
 // Defines values for DraftVersion.
 const (
-	DraftIetfDkimDkim2Spec09 DraftVersion = "draft-ietf-dkim-dkim2-spec-09"
+	DraftIetfDkimDkim2Spec11 DraftVersion = "draft-ietf-dkim-dkim2-spec-11"
 )
 
 // Valid indicates whether the value is a known member of the DraftVersion enum.
 func (e DraftVersion) Valid() bool {
 	switch e {
-	case DraftIetfDkimDkim2Spec09:
+	case DraftIetfDkimDkim2Spec11:
 		return true
 	default:
 		return false
@@ -824,6 +824,7 @@ const (
 	PermissiveOverride            PolicyReason = "permissive_override"
 	PolicyReasonNone              PolicyReason = "none"
 	ProtocolFail                  PolicyReason = "protocol_fail"
+	ProtocolLocalpass             PolicyReason = "protocol_localpass"
 	ProtocolPass                  PolicyReason = "protocol_pass"
 	ProtocolPermerror             PolicyReason = "protocol_permerror"
 	ProtocolTemperror             PolicyReason = "protocol_temperror"
@@ -856,6 +857,8 @@ func (e PolicyReason) Valid() bool {
 	case PolicyReasonNone:
 		return true
 	case ProtocolFail:
+		return true
+	case ProtocolLocalpass:
 		return true
 	case ProtocolPass:
 		return true
@@ -1027,10 +1030,11 @@ func (e ReplayResultClass) Valid() bool {
 
 // Defines values for SignatureSetResultAlgorithm.
 const (
-	Ed25519Sha256 SignatureSetResultAlgorithm = "ed25519-sha256"
-	Mldsa44       SignatureSetResultAlgorithm = "mldsa44"
-	RsaSha256     SignatureSetResultAlgorithm = "rsa-sha256"
-	Unknown       SignatureSetResultAlgorithm = "unknown"
+	Ed25519Sha256  SignatureSetResultAlgorithm = "ed25519-sha256"
+	Mldsa44        SignatureSetResultAlgorithm = "mldsa44"
+	Nistp384Sha384 SignatureSetResultAlgorithm = "nistp384-sha384"
+	RsaSha256      SignatureSetResultAlgorithm = "rsa-sha256"
+	Unknown        SignatureSetResultAlgorithm = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the SignatureSetResultAlgorithm enum.
@@ -1039,6 +1043,8 @@ func (e SignatureSetResultAlgorithm) Valid() bool {
 	case Ed25519Sha256:
 		return true
 	case Mldsa44:
+		return true
+	case Nistp384Sha384:
 		return true
 	case RsaSha256:
 		return true
@@ -1322,6 +1328,7 @@ func (e VerificationResultScope) Valid() bool {
 // Defines values for VerificationState.
 const (
 	FAIL      VerificationState = "FAIL"
+	LOCALPASS VerificationState = "LOCALPASS"
 	NONE      VerificationState = "NONE"
 	PASS      VerificationState = "PASS"
 	PERMERROR VerificationState = "PERMERROR"
@@ -1332,6 +1339,8 @@ const (
 func (e VerificationState) Valid() bool {
 	switch e {
 	case FAIL:
+		return true
+	case LOCALPASS:
 		return true
 	case NONE:
 		return true
@@ -1471,9 +1480,10 @@ func (e VerifierHopRecipeMode) Valid() bool {
 
 // Defines values for VerifierHopSignatureAlgorithms.
 const (
-	VerifierAlgorithmEd25519SHA256 VerifierHopSignatureAlgorithms = "ed25519-sha256"
-	VerifierAlgorithmMLDSA44       VerifierHopSignatureAlgorithms = "mldsa44"
-	VerifierAlgorithmRSASHA256     VerifierHopSignatureAlgorithms = "rsa-sha256"
+	VerifierAlgorithmEd25519SHA256  VerifierHopSignatureAlgorithms = "ed25519-sha256"
+	VerifierAlgorithmMLDSA44        VerifierHopSignatureAlgorithms = "mldsa44"
+	VerifierAlgorithmNISTP384SHA384 VerifierHopSignatureAlgorithms = "nistp384-sha384"
+	VerifierAlgorithmRSASHA256      VerifierHopSignatureAlgorithms = "rsa-sha256"
 )
 
 // Valid indicates whether the value is a known member of the VerifierHopSignatureAlgorithms enum.
@@ -1482,6 +1492,8 @@ func (e VerifierHopSignatureAlgorithms) Valid() bool {
 	case VerifierAlgorithmEd25519SHA256:
 		return true
 	case VerifierAlgorithmMLDSA44:
+		return true
+	case VerifierAlgorithmNISTP384SHA384:
 		return true
 	case VerifierAlgorithmRSASHA256:
 		return true
@@ -1538,7 +1550,7 @@ func (e VerifierProjectionSchema) Valid() bool {
 // APIVersion defines model for APIVersion.
 type APIVersion string
 
-// ActionPlan Ordered header actions for one hop. Array order is the top-down order of the hop's new fields: Message-Instance, then DKIM2-Signature, then any X-DKIM2-Info. Message-Instance and DKIM2-Signature are trace header fields (Draft-09 Sections 9 and 10, RFC 5322 Section 3.6.7), so consumers SHOULD insert the whole block above the current topmost header field, keeping array order, and must not interleave it with other fields. Verification does not depend on this placement.
+// ActionPlan Ordered header actions for one hop. Array order is the top-down order of the hop's new fields: Message-Instance, then DKIM2-Signature, then any X-DKIM2-Info. Message-Instance and DKIM2-Signature are trace header fields (Draft-11 Sections 9 and 10, RFC 5322 Section 3.6.7), so consumers SHOULD insert the whole block above the current topmost header field, keeping array order, and must not interleave it with other fields. Verification does not depend on this placement.
 type ActionPlan = []AddHeaderAction
 
 // AddHeaderAction Daemon-owned header action. Authentication-Results carries one dkim2 result, optionally followed by a bounded diagnostic comment from the closed reason vocabulary. Consumers validate authority and result and must not use diagnostic comments for policy. Legacy bare results remain accepted. Origin and failure-index properties are omitted by this privacy-preserving profile. Successful sign, revise, and delivery_status operations may append one X-DKIM2-Info action after their protocol fields when signing.interop_info.enabled is true. It is unsigned diagnostic metadata, never authentication evidence. Earlier diagnostic fields are preserved. Consumers must reject duplicates, misplaced info actions, and info actions on process, non-accept, or non-pass outcomes.
@@ -1558,7 +1570,7 @@ type AddHeaderActionType string
 type AuthenticationResult struct {
 	PrimaryReason AuthenticationResultPrimaryReason `json:"primary_reason"`
 
-	// State Draft-09 Section 14.1 verification state. PASS: the message is a Fully Verified DKIM2 Message. FAIL: verification completed and the message is not Fully Verified, reported with hash_mismatch, signature_mismatch, timestamp_invalid, envelope_mismatch, domain_alignment_mismatch, next_domain_mismatch, custody_mismatch, out_of_band_required, from_not_authentic, or from_subdomain_forbidden (the From domain's Domain Policy Record carries f=strict, Sections 3.8 and 14.8). PERMERROR: an unrecoverable error such as malformed, missing, or duplicate protocol state, invalid sequencing, an unsupported algorithm, a key error, an invalid Recipe, a null body Recipe (body_history_unavailable, Section 14.2), multiple or invalid Domain Policy Records (domain_policy_ambiguous, domain_policy_invalid), or a local limit. TEMPERROR: a temporary inability to retrieve a DNS record, either a public key (provider_temporary) or a Domain Policy Record (domain_policy_temporary). NONE: the message does not contain any DKIM2-Signature or Message-Instance header field; it is classified before verification, always carries primary_reason none, and is never produced for a message carrying only one field family.
+	// State Draft-11 Section 14.1 verification state. LOCALPASS reports correctly transported mail with a locally accepted Null Recipe. PASS: the message is a Fully Verified DKIM2 Message. FAIL: verification completed and the message is not Fully Verified, reported with hash_mismatch, signature_mismatch, timestamp_invalid, envelope_mismatch, domain_alignment_mismatch, next_domain_mismatch, custody_mismatch, out_of_band_required, from_not_authentic, or from_subdomain_forbidden (the From domain's Domain Policy Record carries f=strict, Sections 3.9 and 14.8). PERMERROR: an unrecoverable error such as malformed, missing, or duplicate protocol state, invalid sequencing, an unsupported algorithm, a key error, an invalid Recipe, a null body Recipe (body_history_unavailable, Section 14.2), multiple or invalid Domain Policy Records (domain_policy_ambiguous, domain_policy_invalid), or a local limit. TEMPERROR: a temporary inability to retrieve a DNS record, either a public key (provider_temporary) or a Domain Policy Record (domain_policy_temporary). NONE: the message does not contain any DKIM2-Signature or Message-Instance header field; it is classified before verification, always carries primary_reason none, and is never produced for a message carrying only one field family.
 	State VerificationState `json:"state"`
 }
 
@@ -1650,7 +1662,7 @@ type BatchRevisionOutput struct {
 	// Id Opaque transaction-local identity without an address or secret.
 	Id BatchCopyID `json:"id"`
 
-	// InsertionOffset Byte offset in current message where the completed fields are inserted. It is always 0, the start of the header block: Message-Instance and DKIM2-Signature are trace header fields (Draft-09 Sections 9 and 10), and RFC 5322 Section 3.6 says trace fields SHOULD be kept in blocks prepended to the message. The client inserts the completed fields there, above the previous top field.
+	// InsertionOffset Byte offset in current message where the completed fields are inserted. It is always 0, the start of the header block: Message-Instance and DKIM2-Signature are trace header fields (Draft-11 Sections 9 and 10), and RFC 5322 Section 3.6 says trace fields SHOULD be kept in blocks prepended to the message. The client inserts the completed fields there, above the previous top field.
 	InsertionOffset int64 `json:"insertion_offset"`
 
 	// ResultSha256 SHA-256 of the exact identified RFC 5322 message bytes.
@@ -1855,7 +1867,7 @@ type NullSenderPolicy string
 
 // OperationResponse Result and disposition are coherent: pass permits accept or continue, fail and permerror require reject, and temperror requires tempfail. Only accept may carry actions.
 type OperationResponse struct {
-	// Actions Ordered header actions for one hop. Array order is the top-down order of the hop's new fields: Message-Instance, then DKIM2-Signature, then any X-DKIM2-Info. Message-Instance and DKIM2-Signature are trace header fields (Draft-09 Sections 9 and 10, RFC 5322 Section 3.6.7), so consumers SHOULD insert the whole block above the current topmost header field, keeping array order, and must not interleave it with other fields. Verification does not depend on this placement.
+	// Actions Ordered header actions for one hop. Array order is the top-down order of the hop's new fields: Message-Instance, then DKIM2-Signature, then any X-DKIM2-Info. Message-Instance and DKIM2-Signature are trace header fields (Draft-11 Sections 9 and 10, RFC 5322 Section 3.6.7), so consumers SHOULD insert the whole block above the current topmost header field, keeping array order, and must not interleave it with other fields. Verification does not depend on this placement.
 	Actions     ActionPlan                 `json:"actions"`
 	ApiVersion  APIVersion                 `json:"api_version"`
 	Disposition Disposition                `json:"disposition"`
@@ -1933,7 +1945,7 @@ type ProcessRequest struct {
 
 // ProcessResponse Inbound processing result. Reject and tempfail carry no actions. Accept and non-terminal continue may carry the sole daemon-owned Authentication-Results reporting action. A NONE result (no DKIM2 field of either family) always continues, carries replay not_checked, no verifier projection, no delivery-status projection, and at most the reasonless dkim2=none report.
 type ProcessResponse struct {
-	// Actions Ordered header actions for one hop. Array order is the top-down order of the hop's new fields: Message-Instance, then DKIM2-Signature, then any X-DKIM2-Info. Message-Instance and DKIM2-Signature are trace header fields (Draft-09 Sections 9 and 10, RFC 5322 Section 3.6.7), so consumers SHOULD insert the whole block above the current topmost header field, keeping array order, and must not interleave it with other fields. Verification does not depend on this placement.
+	// Actions Ordered header actions for one hop. Array order is the top-down order of the hop's new fields: Message-Instance, then DKIM2-Signature, then any X-DKIM2-Info. Message-Instance and DKIM2-Signature are trace header fields (Draft-11 Sections 9 and 10, RFC 5322 Section 3.6.7), so consumers SHOULD insert the whole block above the current topmost header field, keeping array order, and must not interleave it with other fields. Verification does not depend on this placement.
 	Actions        ActionPlan           `json:"actions"`
 	ApiVersion     APIVersion           `json:"api_version"`
 	Authentication AuthenticationResult `json:"authentication"`
@@ -2016,11 +2028,11 @@ type ReadinessResponseStatus string
 
 // ReplayResult defines model for ReplayResult.
 type ReplayResult struct {
-	// Class Local replay delivery-policy class. not_checked means replay was skipped because verification or policy did not reach PASS/accept, including the NONE state that is never verified. not_eligible means the message passed but carried only the originator's i=1 DKIM2-Signature, so no intermediary re-sent it and Draft-09 Section 15.1 replay counting does not apply.
+	// Class Local replay delivery-policy class. not_checked means replay was skipped because verification or policy did not reach PASS/accept, including the NONE state that is never verified. not_eligible means the message passed but carried only the originator's i=1 DKIM2-Signature, so no intermediary re-sent it and Draft-11 Section 15.1 replay counting does not apply.
 	Class ReplayResultClass `json:"class"`
 }
 
-// ReplayResultClass Local replay delivery-policy class. not_checked means replay was skipped because verification or policy did not reach PASS/accept, including the NONE state that is never verified. not_eligible means the message passed but carried only the originator's i=1 DKIM2-Signature, so no intermediary re-sent it and Draft-09 Section 15.1 replay counting does not apply.
+// ReplayResultClass Local replay delivery-policy class. not_checked means replay was skipped because verification or policy did not reach PASS/accept, including the NONE state that is never verified. not_eligible means the message passed but carried only the originator's i=1 DKIM2-Signature, so no intermediary re-sent it and Draft-11 Section 15.1 replay counting does not apply.
 type ReplayResultClass string
 
 // ReportingContext defines model for ReportingContext.
@@ -2066,7 +2078,7 @@ type SignatureSetResult struct {
 	Algorithm SignatureSetResultAlgorithm `json:"algorithm"`
 	Reason    VerificationReason          `json:"reason"`
 
-	// Selector Draft-09 Section 14.6 step 8. The parsed, DNS-label-validated selector of every set whose status is not pass: fail, permerror (key errors and unknown or locally disabled algorithms, which are the Section 14.6 step 4 PERMERROR intermediate unsupported_algorithm), and temperror. Absent for pass and for an internal_contract fact that names no parsed set. Never copied from raw header bytes.
+	// Selector Draft-11 Section 14.6 step 8. The parsed, DNS-label-validated selector of every set whose status is not pass: fail, permerror (key errors and unknown or locally disabled algorithms, which are the Section 14.6 step 4 PERMERROR intermediate unsupported_algorithm), and temperror. Absent for pass and for an internal_contract fact that names no parsed set. Never copied from raw header bytes.
 	Selector *string                  `json:"selector,omitempty"`
 	Status   SignatureSetResultStatus `json:"status"`
 }
@@ -2100,14 +2112,14 @@ type VerificationResult struct {
 	Checks           []VerificationCheck                `json:"checks"`
 	CustodyStructure VerificationResultCustodyStructure `json:"custody_structure"`
 
-	// HistoricalContent Authenticated historical content coverage. Under Draft-09 Sections 13 and 14.2 a history with a null body Recipe is not Fully Verified and is reported as PERMERROR body_history_unavailable, so a PASS reports complete; partial is retained in the closed vocabulary and is not produced.
+	// HistoricalContent Authenticated historical content coverage. PASS requires complete coverage. Explicit acceptance of a null body Recipe yields LOCALPASS with partial coverage. Otherwise the result is PERMERROR.
 	HistoricalContent    VerificationResultHistoricalContent    `json:"historical_content"`
 	HistoricalSignatures VerificationResultHistoricalSignatures `json:"historical_signatures"`
 	PrimaryReason        VerificationReason                     `json:"primary_reason"`
 	Scope                VerificationResultScope                `json:"scope"`
 	SignatureSets        []SignatureSetResult                   `json:"signature_sets"`
 
-	// State Draft-09 Section 14.1 verification state. PASS: the message is a Fully Verified DKIM2 Message. FAIL: verification completed and the message is not Fully Verified, reported with hash_mismatch, signature_mismatch, timestamp_invalid, envelope_mismatch, domain_alignment_mismatch, next_domain_mismatch, custody_mismatch, out_of_band_required, from_not_authentic, or from_subdomain_forbidden (the From domain's Domain Policy Record carries f=strict, Sections 3.8 and 14.8). PERMERROR: an unrecoverable error such as malformed, missing, or duplicate protocol state, invalid sequencing, an unsupported algorithm, a key error, an invalid Recipe, a null body Recipe (body_history_unavailable, Section 14.2), multiple or invalid Domain Policy Records (domain_policy_ambiguous, domain_policy_invalid), or a local limit. TEMPERROR: a temporary inability to retrieve a DNS record, either a public key (provider_temporary) or a Domain Policy Record (domain_policy_temporary). NONE: the message does not contain any DKIM2-Signature or Message-Instance header field; it is classified before verification, always carries primary_reason none, and is never produced for a message carrying only one field family.
+	// State Draft-11 Section 14.1 verification state. LOCALPASS reports correctly transported mail with a locally accepted Null Recipe. PASS: the message is a Fully Verified DKIM2 Message. FAIL: verification completed and the message is not Fully Verified, reported with hash_mismatch, signature_mismatch, timestamp_invalid, envelope_mismatch, domain_alignment_mismatch, next_domain_mismatch, custody_mismatch, out_of_band_required, from_not_authentic, or from_subdomain_forbidden (the From domain's Domain Policy Record carries f=strict, Sections 3.9 and 14.8). PERMERROR: an unrecoverable error such as malformed, missing, or duplicate protocol state, invalid sequencing, an unsupported algorithm, a key error, an invalid Recipe, a null body Recipe (body_history_unavailable, Section 14.2), multiple or invalid Domain Policy Records (domain_policy_ambiguous, domain_policy_invalid), or a local limit. TEMPERROR: a temporary inability to retrieve a DNS record, either a public key (provider_temporary) or a Domain Policy Record (domain_policy_temporary). NONE: the message does not contain any DKIM2-Signature or Message-Instance header field; it is classified before verification, always carries primary_reason none, and is never produced for a message carrying only one field family.
 	State  VerificationState   `json:"state"`
 	Target *VerificationTarget `json:"target,omitempty"`
 }
@@ -2115,7 +2127,7 @@ type VerificationResult struct {
 // VerificationResultCustodyStructure defines model for VerificationResult.CustodyStructure.
 type VerificationResultCustodyStructure string
 
-// VerificationResultHistoricalContent Authenticated historical content coverage. Under Draft-09 Sections 13 and 14.2 a history with a null body Recipe is not Fully Verified and is reported as PERMERROR body_history_unavailable, so a PASS reports complete; partial is retained in the closed vocabulary and is not produced.
+// VerificationResultHistoricalContent Authenticated historical content coverage. PASS requires complete coverage. Explicit acceptance of a null body Recipe yields LOCALPASS with partial coverage. Otherwise the result is PERMERROR.
 type VerificationResultHistoricalContent string
 
 // VerificationResultHistoricalSignatures defines model for VerificationResult.HistoricalSignatures.
@@ -2124,7 +2136,7 @@ type VerificationResultHistoricalSignatures string
 // VerificationResultScope defines model for VerificationResult.Scope.
 type VerificationResultScope string
 
-// VerificationState Draft-09 Section 14.1 verification state. PASS: the message is a Fully Verified DKIM2 Message. FAIL: verification completed and the message is not Fully Verified, reported with hash_mismatch, signature_mismatch, timestamp_invalid, envelope_mismatch, domain_alignment_mismatch, next_domain_mismatch, custody_mismatch, out_of_band_required, from_not_authentic, or from_subdomain_forbidden (the From domain's Domain Policy Record carries f=strict, Sections 3.8 and 14.8). PERMERROR: an unrecoverable error such as malformed, missing, or duplicate protocol state, invalid sequencing, an unsupported algorithm, a key error, an invalid Recipe, a null body Recipe (body_history_unavailable, Section 14.2), multiple or invalid Domain Policy Records (domain_policy_ambiguous, domain_policy_invalid), or a local limit. TEMPERROR: a temporary inability to retrieve a DNS record, either a public key (provider_temporary) or a Domain Policy Record (domain_policy_temporary). NONE: the message does not contain any DKIM2-Signature or Message-Instance header field; it is classified before verification, always carries primary_reason none, and is never produced for a message carrying only one field family.
+// VerificationState Draft-11 Section 14.1 verification state. LOCALPASS reports correctly transported mail with a locally accepted Null Recipe. PASS: the message is a Fully Verified DKIM2 Message. FAIL: verification completed and the message is not Fully Verified, reported with hash_mismatch, signature_mismatch, timestamp_invalid, envelope_mismatch, domain_alignment_mismatch, next_domain_mismatch, custody_mismatch, out_of_band_required, from_not_authentic, or from_subdomain_forbidden (the From domain's Domain Policy Record carries f=strict, Sections 3.9 and 14.8). PERMERROR: an unrecoverable error such as malformed, missing, or duplicate protocol state, invalid sequencing, an unsupported algorithm, a key error, an invalid Recipe, a null body Recipe (body_history_unavailable, Section 14.2), multiple or invalid Domain Policy Records (domain_policy_ambiguous, domain_policy_invalid), or a local limit. TEMPERROR: a temporary inability to retrieve a DNS record, either a public key (provider_temporary) or a Domain Policy Record (domain_policy_temporary). NONE: the message does not contain any DKIM2-Signature or Message-Instance header field; it is classified before verification, always carries primary_reason none, and is never produced for a message carrying only one field family.
 type VerificationState string
 
 // VerificationTarget defines model for VerificationTarget.
@@ -2157,7 +2169,7 @@ type VerifierHop struct {
 	RecipeMode             VerifierHopRecipeMode        `json:"recipe_mode"`
 	Sequence               CanonicalUint64              `json:"sequence"`
 
-	// SignatureAlgorithms Sorted unique algorithms of the hop's passing signature sets. The vocabulary is exactly the Draft-09 Section 3 signature algorithms this verifier implements; names without a Draft-09 signing definition never verify and are never listed.
+	// SignatureAlgorithms Sorted unique algorithms of the hop's passing signature sets. The vocabulary is exactly the Draft-11 Section 3 signature algorithms this verifier implements; names without a Draft-11 signing definition never verify and are never listed.
 	SignatureAlgorithms []VerifierHopSignatureAlgorithms `json:"signature_algorithms"`
 	SignatureState      VerifierHopSignatureState        `json:"signature_state"`
 	SignerDomain        string                           `json:"signer_domain"`
@@ -2436,7 +2448,7 @@ type ClientInterface interface {
 
 	// ProcessMessageWithBody Process one inbound DKIM2 message.
 	//
-	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -2445,7 +2457,7 @@ type ClientInterface interface {
 
 	// ProcessMessage Process one inbound DKIM2 message.
 	//
-	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -2753,7 +2765,7 @@ func (c *Client) SignSwitchPostDeliveryStatus(ctx context.Context, body SignSwit
 
 // ProcessMessageWithBody Process one inbound DKIM2 message.
 //
-// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 //
 // Takes any type of body and a specified content type.
 //
@@ -2772,7 +2784,7 @@ func (c *Client) ProcessMessageWithBody(ctx context.Context, contentType string,
 
 // ProcessMessage Process one inbound DKIM2 message.
 //
-// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -3565,7 +3577,7 @@ type ClientWithResponsesInterface interface {
 
 	// ProcessMessageWithBodyWithResponse Process one inbound DKIM2 message.
 	//
-	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -3574,7 +3586,7 @@ type ClientWithResponsesInterface interface {
 
 	// ProcessMessageWithResponse Process one inbound DKIM2 message.
 	//
-	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+	// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -6208,7 +6220,7 @@ func (c *ClientWithResponses) SignSwitchPostDeliveryStatusWithResponse(ctx conte
 
 // ProcessMessageWithBodyWithResponse Process one inbound DKIM2 message.
 //
-// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -6223,7 +6235,7 @@ func (c *ClientWithResponses) ProcessMessageWithBodyWithResponse(ctx context.Con
 
 // ProcessMessageWithResponse Process one inbound DKIM2 message.
 //
-// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-09 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
+// Classifies DKIM2 applicability before verification. A message with no Message-Instance and no DKIM2-Signature fields is the Draft-11 Section 14.1 NONE state: it returns 200 with verification and authentication state NONE, policy verdict continue with reason none, replay not_checked, and disposition continue, without starting verification, policy evaluation, replay, DNS, or signing work. Its only possible action is the daemon-owned Authentication-Results dkim2=none report when a local reporting authority is configured. A message carrying either field family is verified, receives server-owned policy and the configured replay check, and returns a closed final disposition. This operation neither signs nor revises a message. Authentication-Results uses the bounded reporting profile in docs/specs/companion-conformance.md.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

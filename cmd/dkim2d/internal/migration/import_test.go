@@ -235,7 +235,7 @@ func TestNormalizeLegacyPrivateKeyFailsClosed(t *testing.T) {
 // TestClearRSAPrivateKeyClearsCRTSecrets proves compatibility conversion
 // cleanup includes parsed and precomputed mutable private integers.
 func TestClearRSAPrivateKeyClearsCRTSecrets(t *testing.T) {
-	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	privateKey, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ func TestFreshDNSProverRequiresExactCanonicalSPKI(t *testing.T) {
 // rsaPrivatePEM returns one exact validated PKCS#8 RSA fixture.
 func rsaPrivatePEM(t *testing.T) []byte {
 	t.Helper()
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	key, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal("generate RSA key")
 	}
@@ -353,7 +353,7 @@ func rsaPrivatePEM(t *testing.T) []byte {
 // rsaPrivatePKCS1PEM returns one validated legacy RSA PKCS#1 fixture.
 func rsaPrivatePKCS1PEM(t *testing.T) []byte {
 	t.Helper()
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	key, err := rsa.GenerateKey(rand.Reader, 3072)
 	if err != nil {
 		t.Fatal("generate legacy RSA key")
 	}

@@ -53,7 +53,7 @@ func (s Signature) UnsignedSignatureValue() ([]byte, bool) {
 // newer algorithm pass through the classical group.
 func (a Algorithm) signingGroup() int {
 	switch a {
-	case AlgorithmRSASHA256, AlgorithmEd25519SHA256:
+	case AlgorithmRSASHA256, AlgorithmEd25519SHA256, AlgorithmNISTP384SHA384:
 		return 0
 	default:
 		return 1

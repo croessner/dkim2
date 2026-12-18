@@ -189,3 +189,27 @@ func campaignSource(t *testing.T, count int) *datasourceadmin.Snapshot {
 	}
 	return snapshot
 }
+
+// TestRotationKeyFamilies proves fresh distinct selectors and canonical custody for every family.
+func TestRotationKeyFamilies(t *testing.T) {
+	factory := NativeKeyFactory{RSABits: 3072}
+	seen := map[string]bool{}
+	for _, alg := range provider.SigningAlgorithms() {
+		generated, err := factory.Generate(t.Context(), string(alg))
+		if err != nil {
+			t.Fatalf("rotation %s: %v", alg, err)
+		}
+		defer clear(generated.PrivatePKCS8)
+		public, err := x509.ParsePKIXPublicKey(generated.PublicSPKI)
+		if err != nil || public == nil {
+			t.Fatal("invalid rotation SPKI")
+		}
+		for _, generation := range []uint64{2, 3} {
+			selector := derivedSelector(campaignOperation, generation, 0, string(alg))
+			if seen[selector] {
+				t.Fatal("selector reused")
+			}
+			seen[selector] = true
+		}
+	}
+}

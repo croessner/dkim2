@@ -390,7 +390,7 @@ func assertPublicGoldenFactImmutability(t *testing.T, result VerifyResult, name 
 // loadPublicGoldenCorpus loads the frozen synthetic Draft-09 corpus.
 func loadPublicGoldenCorpus(t testing.TB) publicGoldenCorpus {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/vectors/draft-ietf-dkim-dkim2-spec-09/public-golden.json")
+	raw, err := os.ReadFile("testdata/vectors/draft-ietf-dkim-dkim2-spec-11/public-golden.json")
 	if err != nil {
 		t.Fatal("golden corpus unavailable")
 	}

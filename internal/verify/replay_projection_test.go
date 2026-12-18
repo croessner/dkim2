@@ -103,3 +103,17 @@ func TestReplayProjectionIsFixedSizeAndRedacted(t *testing.T) {
 		t.Fatal("single-signature projection reported replay eligibility")
 	}
 }
+
+// TestDraft06MigrationDigest checks the original release vector and both retired exclusions.
+func TestDraft06MigrationDigest(t *testing.T) {
+	for _, extra := range []string{"", "Auto-Submitted: auto-generated\r\nVBR-Info: test\r\n"} {
+		m, err := rawmsg.Parse([]byte(extra + "From: alice@example.test\r\nSubject: replay\r\n\r\nhello\r\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		digest, ok := draft06Digest(m)
+		if !ok || hex.EncodeToString(digest[:]) != "63519c8a3d2e4d5f6fb9e689259be264a058a3a9fbc8bb5a9a904bef0e9d9cd5" {
+			t.Fatal("legacy digest mismatch")
+		}
+	}
+}

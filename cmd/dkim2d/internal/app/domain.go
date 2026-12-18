@@ -129,7 +129,7 @@ func NewDNSVerifier(
 	if err != nil {
 		return nil, &DomainError{}
 	}
-	transport, err := dnstxt.New()
+	transport, err := dnstxt.New(dnsConfig.TCPOnly())
 	if err != nil {
 		return nil, &DomainError{}
 	}
@@ -139,6 +139,13 @@ func NewDNSVerifier(
 	}
 	allowSubdomainFrom := verification.AllowSubdomainFrom()
 	options := make([]dkim2.VerifierOption, 0, 2)
+	options = append(options, dkim2.WithVerificationAlgorithms(verification.AllowedAlgorithms()...))
+	if verification.Draft06Bridge() {
+		options = append(options, dkim2.WithDraft06ReplayBridge())
+	}
+	if verification.AllowNullRecipes() {
+		options = append(options, dkim2.WithNullRecipes())
+	}
 	if allowSubdomainFrom {
 		options = append(options, dkim2.WithDomainPolicyProvider(provider))
 	} else {

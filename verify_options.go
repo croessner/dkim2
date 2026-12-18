@@ -7,6 +7,7 @@ import (
 	"github.com/croessner/dkim2/internal/niliface"
 	"github.com/croessner/dkim2/internal/rawmsg"
 	"github.com/croessner/dkim2/internal/service"
+	"github.com/croessner/dkim2/internal/verify"
 )
 
 const (
@@ -77,6 +78,9 @@ func (l VerificationLimits) MaxSignatureFacts() int {
 }
 
 type verifierConfig struct {
+	algorithms *verify.AlgorithmPolicy
+	bridge06   bool
+	allowNull  bool
 	limits     VerificationLimits
 	clock      *verificationClock
 	sink       ObservationSink
@@ -111,6 +115,35 @@ func WithObservationSink(sink ObservationSink) VerifierOption {
 
 // VerifierOption narrows one validated verifier setting during construction.
 type VerifierOption func(*verifierConfig) error
+
+// WithVerificationAlgorithms restricts acceptable signatures without changing
+// parser capabilities. Disallowed sets contribute PERMERROR before DNS.
+func WithVerificationAlgorithms(algorithms ...Algorithm) VerifierOption {
+	allowed := make([]verify.Algorithm, len(algorithms))
+	for i, a := range algorithms {
+		allowed[i] = verify.Algorithm(a)
+	}
+	return func(c *verifierConfig) error {
+		policy := verify.DefaultAlgorithmPolicy()
+		policy.AllowedAlgorithms = allowed
+		if c.algorithms != nil || policy.Validate() != nil {
+			return newAPIError(APIErrorCodeInvalidOption)
+		}
+		c.algorithms = &policy
+		return nil
+	}
+}
+
+// WithDraft06ReplayBridge computes an additional migration key for a dual-check store.
+func WithDraft06ReplayBridge() VerifierOption {
+	return func(c *verifierConfig) error { c.bridge06 = true; return nil }
+}
+
+// WithNullRecipes permits LOCALPASS for otherwise authenticated transport.
+// It never grants replay, signing or full-history evidence.
+func WithNullRecipes() VerifierOption {
+	return func(c *verifierConfig) error { c.allowNull = true; return nil }
+}
 
 // WithVerificationClock injects the deterministic time source used by timestamp policy.
 func WithVerificationClock(clock func() time.Time) VerifierOption {

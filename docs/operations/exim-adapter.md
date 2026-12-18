@@ -109,7 +109,7 @@ the prior transport representation, and restarts in dependency order. Do not
 delete evidence during rollback. A stale socket is removed only after verifying
 that no prior service process owns it.
 
-The current capability is `unqualified_draft09`. The pinned upstream, Debian,
+The current capability is `unqualified_draft11`. The pinned upstream, Debian,
 and Ubuntu source-package matrix qualifies a release only when all five rows
 are freshly executed and imported against the exact unchanged Draft-09
 candidate snapshot. The historical Draft-04 matrix must not be relabeled or

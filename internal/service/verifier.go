@@ -11,6 +11,7 @@ import (
 
 // Verifier owns validated current-verification coordination dependencies.
 type Verifier struct {
+	allowNull   bool
 	core        verify.Verifier
 	limits      Limits
 	initialized bool
@@ -49,6 +50,7 @@ func NewVerifier(provider verify.KeyProvider, fromAuthorization verify.FromAutho
 	core, err := verify.NewVerifier(provider,
 		verify.WithFromAuthorization(fromAuthorization),
 		verify.WithAlgorithmPolicy(config.AlgorithmPolicy),
+		func(o *verify.Options) { o.Draft06Bridge = config.Draft06Bridge },
 		verify.WithClock(config.Clock),
 		verify.WithLimits(verify.Limits{
 			MaxInstanceHashSets:   config.Limits.MaxInstanceHashSets,
@@ -59,7 +61,7 @@ func NewVerifier(provider verify.KeyProvider, fromAuthorization verify.FromAutho
 	if err != nil {
 		return Verifier{}, newError(ErrorInvalidConfig)
 	}
-	return Verifier{core: core, limits: config.Limits, initialized: true}, nil
+	return Verifier{allowNull: config.AllowNullRecipes, core: core, limits: config.Limits, initialized: true}, nil
 }
 
 // Core returns the validated protocol-core verifier so that facades built on
@@ -149,14 +151,14 @@ func (v Verifier) assessWithAbsencePolicy(ctx context.Context, request Request, 
 	if current.State() != StatePASS {
 		return current, true, nil
 	}
-	outcome, proof, err := v.core.VerifyRevisionProofAfterCurrent(ctx, coreRequest, coreResult)
+	outcome, proof, err := v.core.VerifyTransportAfterCurrent(ctx, coreRequest, coreResult, v.allowNull)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return Result{}, true, ctxErr
 	}
 	if err != nil {
 		return Result{}, true, err
 	}
-	if outcome != verify.RevisionProofVerified {
+	if outcome != verify.RevisionProofVerified && outcome != verify.RevisionProofLocalPass {
 		return mapRevisionProofFailure(current, outcome), true, nil
 	}
 	return attachRevisionProof(current, proof), true, nil
@@ -234,7 +236,7 @@ func mapRevisionProofFailure(current Result, outcome verify.RevisionProofOutcome
 
 // attachRevisionProof projects only immutable authenticated all-hop facts.
 func attachRevisionProof(current Result, proof verify.RevisionProof) Result {
-	if !proof.Valid() || proof.State() != verify.RevisionProofVerified {
+	if !proof.Valid() || (proof.State() != verify.RevisionProofVerified && proof.State() != verify.RevisionProofLocalPass) {
 		return internalContractResult(current.Target())
 	}
 	facts := proof.Facts()
@@ -244,13 +246,12 @@ func attachRevisionProof(current Result, proof verify.RevisionProof) Result {
 	if current.Target() == (Target{Sequence: 1, Instance: 1}) {
 		return attachOriginProof(current, proof)
 	}
-	// A null body Recipe is refused by the core proof (Draft-09 Section 13);
-	// a verified proof that still carries the gap is an internal defect.
-	if facts.HistoryHasUnavailableBody() {
-		return internalContractResult(current.Target())
-	}
 	history := HistoricalComplete
 	policyCoverage := policy.HistoryComplete
+	if proof.State() == verify.RevisionProofLocalPass {
+		history = HistoricalPartial
+		policyCoverage = policy.HistoryIndeterminate
+	}
 	signatures := facts.Signatures()
 	hops := make([]policy.HopFact, len(signatures))
 	for index, signatureFact := range signatures {
@@ -269,6 +270,18 @@ func attachRevisionProof(current Result, proof verify.RevisionProof) Result {
 	projection, err := policy.NewHistoricalProjection(current.Target().Sequence, policyCoverage, hops, policy.DefaultLimits())
 	if err != nil {
 		return internalContractResult(current.Target())
+	}
+	if history == HistoricalPartial {
+		projection, err = projection.LocalPass()
+		if err != nil {
+			return internalContractResult(current.Target())
+		}
+		result := current.withAuthenticatedHistory(history, projection)
+		if result.state != StatePASS {
+			return internalContractResult(current.Target())
+		}
+		result.state = StateLOCALPASS
+		return result
 	}
 	result := current.withAuthenticatedHistory(history, projection)
 	sourceVerifier, hasVerifier := proof.VerifierProjection()

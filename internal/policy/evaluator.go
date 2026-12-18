@@ -137,7 +137,7 @@ func baseOutcome(protocol ProtocolClass, mode Mode) (Verdict, PolicyReason, []Po
 // strictVerdict maps one known protocol class to strict local disposition.
 func strictVerdict(protocol ProtocolClass) Verdict {
 	switch protocol {
-	case ProtocolPASS:
+	case ProtocolPASS, ProtocolLOCALPASS:
 		return VerdictAccept
 	case ProtocolFAIL, ProtocolPERMERROR:
 		return VerdictReject
@@ -151,6 +151,8 @@ func strictVerdict(protocol ProtocolClass) Verdict {
 // reasonForProtocol maps one known protocol class to its finding reason.
 func reasonForProtocol(protocol ProtocolClass) PolicyReason {
 	switch protocol {
+	case ProtocolLOCALPASS:
+		return ReasonProtocolLocalPass
 	case ProtocolPASS:
 		return ReasonProtocolPass
 	case ProtocolFAIL:

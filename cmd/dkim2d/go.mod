@@ -5,7 +5,7 @@ go 1.27
 toolchain go1.27.5
 
 require (
-	github.com/croessner/dkim2 v0.4.1
+	github.com/croessner/dkim2 v0.5.0
 	github.com/getkin/kin-openapi v0.151.0
 	github.com/go-asn1-ber/asn1-ber v1.5.8
 	github.com/go-ldap/ldap/v3 v3.4.15

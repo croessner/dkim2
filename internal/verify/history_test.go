@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/croessner/dkim2/internal/canonical"
+	"github.com/croessner/dkim2/internal/combine"
 	"github.com/croessner/dkim2/internal/instance"
 	"github.com/croessner/dkim2/internal/rawmsg"
 	"github.com/croessner/dkim2/internal/recipe"
@@ -399,7 +400,8 @@ func TestAggregateCurrentPassRejectsForgedFacts(t *testing.T) {
 			Status:    SignatureSetStatusUnsupportedAlgorithm,
 			KeyStatus: KeyStatusUnsupportedAlgorithm,
 		})
-		return got
+		layout, _ := combine.NewLayout(1, 1)
+		return got.WithSignatureLayout(layout)
 	}
 	if !aggregateCurrentPass(withIgnored()) {
 		t.Fatal("coherent PASS with exact ignored unsupported pair rejected")

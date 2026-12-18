@@ -1,7 +1,7 @@
 # Replay Store And Redis Operations
 
-DKIM2 replay detection is local delivery policy (Draft-09 Section 15.1). It
-composes the final Draft-09 authentication result while leaving message-local
+DKIM2 replay detection is local delivery policy (Draft-11 Section 15.1). It
+composes the final Draft-11 authentication result while leaving message-local
 signature, hash, recipe, custody, and envelope evidence immutable. Unexpected
 replay produces final `FAIL` with reason `duplicate_message_without_exploded`;
 ambiguity produces `TEMPERROR`. Only messages carrying more than one
@@ -454,43 +454,33 @@ the removed Valkey provider stay authoritative under the same epoch, secret,
 `database_number: 0`, and empty `key_prefix`; their legacy values (`v1`,
 `pending:<expiry-ms>`) are read as foreign records.
 
-### Draft upgrades are in place
+### Preserving replay protection during a draft upgrade
 
-A draft upgrade, such as Draft-07 to Draft-08, keeps the replay epoch and HMAC
-secret and is the supported, non-disruptive path: replace the daemon release
-with the same shared epoch and secret and keep serving traffic. No drain,
-quiescent retention wait, or epoch change is required.
+Before switching releases, drain all writers and outstanding reservations.
+Keep the same authoritative database, key prefix, HMAC secret, epoch,
+retention and counting policy. Never clear records during an upgrade.
 
-This is safe because the draft identifier is a length-delimited field of the
-replay HMAC frame (`replayHMACFrame` in `internal/replay/deriver.go`) for
-both the `dkim2-replay-v2` first-seen frame and the
-`dkim2-replay-propagation-v1` propagation frame. The provider prepends only
-the configured `key_prefix` to the derived key. Under one secret and epoch, a
-key written by one draft and a key looked up by another draft therefore differ
-unless HMAC-SHA-256 collides. `TestReplayKeysSeparateDrafts` pins this
-separation against the production deriver. Records of the previous draft are
-never misread and never overwritten; they stay in the same namespace until
-their own TTL expires, bounded by the configured retention.
+Draft 11 authenticates current evidence before deriving any key. For
+draft-09 upgrades it preserves the authenticated m=1 declaration equality,
+SHA-256 preference, origin digest framing and the frozen draft-09 identifier
+in both first-seen and propagation HMAC frames. Existing records remain
+visible through their original TTL. The frame identifier is independent
+of the admitted protocol version. The original origin, first-seen and
+propagation golden vectors pin this compatibility.
 
-The only protection lost is continuity with records written before the
-upgrade:
+Draft 06 used canonical message bytes. Follow the
+[coordinated migration procedure](specs/draft-11-migration-disposition.md#upgrading-from-draft-06).
+Enable both `replay.draft06_bridge` and `replay.count_direct_deliveries`
+for Redis or Valkey across all replicas for at least the maximum old
+retention since the last old writer stopped. The legacy NX gate precedes
+the current check. Either hit detects a duplicate. Missing legacy evidence
+or an uncertain write fails closed. A retry after a partial write can be
+classified as a duplicate. Isolate draft-06 DSN propagation until its
+outstanding retention expires. The bridge only covers first-seen records.
 
-- A message first seen under the previous draft and replayed after the upgrade
-  can be reported `first_seen` once more, and only if it still verifies and
-  passes policy under the new draft. A message that no longer verifies never
-  reaches the store. The second acceptance writes a new-draft record, so every
-  later copy is detected as a replay again. The exposure ends when the
-  previous draft's record would have expired.
-- A delivery-status propagation coordinate reserved or committed under the
-  previous draft is not visible after the upgrade, so a notification already
-  propagated before the upgrade may be propagated once more. Propagation is
-  at-least-once, so this stays inside its contract.
-
-Upgrade every daemon instance that shares the store as one release. Instances
-of different drafts sharing a store cannot corrupt each other's records, but
-while both run each draft detects replays only among its own records. Keep that
-overlap to the restart itself. A rollback to the previous draft is the same
-in-place operation in reverse, with the same bounded continuity loss.
+Different equality rules or unsupported frames require a separate drain
+unless their compatibility has been proven. Do not mix release generations
+or assume rollback preserves records created in a different namespace.
 
 ### Secret and epoch rotation is drain-only
 

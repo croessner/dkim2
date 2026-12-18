@@ -13,6 +13,7 @@ import (
 	"github.com/croessner/dkim2/internal/cryptodkim2"
 	"github.com/croessner/dkim2/internal/provider"
 	"github.com/croessner/dkim2/internal/rawmsg"
+	"github.com/croessner/dkim2/internal/recipe"
 	"github.com/croessner/dkim2/internal/routeplan"
 	"github.com/croessner/dkim2/internal/signature"
 	"github.com/croessner/dkim2/internal/verify"
@@ -757,7 +758,7 @@ func authenticFromForSigning(request SignFieldRequest) bool {
 			return false
 		}
 		if verify.SameFromState(incoming.Headers(), outgoing) {
-			return true
+			return request.Plan.GenerationFacts().BodyOutcome() != recipe.BodyGenerationGenerated
 		}
 	}
 	return verify.SignerFromAuthenticFor(outgoing, request.Profile.domain)

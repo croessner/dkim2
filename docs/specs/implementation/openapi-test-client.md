@@ -141,7 +141,7 @@ most 32 MiB. Files must be regular, non-symlink files and are read with a
 bounded reader. Directories are not recursively expanded.
 
 The top-level object requires exact schema `dkim2ctl.fixture.v1`, the exact
-current draft identifier `draft-ietf-dkim-dkim2-spec-09`, one stable
+current draft identifier `draft-ietf-dkim-dkim2-spec-11`, one stable
 identifier, and one `cases` array.
 
 Each file contains 1 through 256 cases. The file-wide encoded message total is

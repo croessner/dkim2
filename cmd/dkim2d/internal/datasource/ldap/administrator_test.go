@@ -695,7 +695,7 @@ func TestAdministratorPublishesOneCompleteRotationCampaignCandidate(t *testing.T
 		t.Fatal("freeze complete LDAP campaign")
 	}
 	defer plan.Close() //nolint:errcheck // Test cleanup has no recovery.
-	preparer, err := rotationadmin.NewPreparer(rotationadmin.NativeKeyFactory{RSABits: 2048}, provider.ProductionLimits())
+	preparer, err := rotationadmin.NewPreparer(rotationadmin.NativeKeyFactory{RSABits: 3072}, provider.ProductionLimits())
 	if err != nil {
 		t.Fatal("construct campaign preparer")
 	}

@@ -97,6 +97,7 @@ type HealthConfig struct {
 // builds from its typed configuration. Every field is validated by Validate
 // and again by NewStore; nothing in it is retained by reference.
 type Config struct {
+	Draft06Bridge       bool
 	Mode                Mode
 	StandaloneAddress   string
 	SentinelMasterName  string

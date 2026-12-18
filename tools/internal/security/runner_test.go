@@ -21,8 +21,8 @@ const (
 // TestDraft09InventoryAndUnqualifiedExim freezes security identity and capability admission.
 func TestDraft09InventoryAndUnqualifiedExim(t *testing.T) {
 	const (
-		draft09            = "draft-ietf-dkim-dkim2-spec-09"
-		unqualifiedDraft09 = "unqualified_draft09"
+		draft09            = "draft-ietf-dkim-dkim2-spec-11"
+		unqualifiedDraft09 = "unqualified_draft11"
 	)
 	if MessageDraft != draft09 {
 		t.Fatalf("MessageDraft = %q, want %q", MessageDraft, draft09)
@@ -166,7 +166,7 @@ func TestSecurityReportRejectsFindingOverclaimAndEvidenceTamper(t *testing.T) {
 		GoVersion: testGoVersion, GOOS: testGOOS, GOARCH: testGOARCH,
 		Race: racePassState, FuzzTargets: len(Targets()), FuzzState: passState,
 		VulnerabilityState: passState, Evidence: evidence,
-		Exim: conformance.EximUnqualifiedDraft09, Overall: passState,
+		Exim: conformance.EximUnqualifiedDraft11, Overall: passState,
 	}
 	if err := report.Validate(BaseRevision); err != nil {
 		t.Fatal(err)
@@ -180,7 +180,7 @@ func TestSecurityReportRejectsFindingOverclaimAndEvidenceTamper(t *testing.T) {
 	if err := report.Validate(BaseRevision); err == nil {
 		t.Fatal("Exim overclaim was accepted")
 	}
-	report.Exim = conformance.EximUnqualifiedDraft09
+	report.Exim = conformance.EximUnqualifiedDraft11
 	report.Evidence[0].SHA256 = "marker-private-key"
 	if err := report.Validate(BaseRevision); err == nil {
 		t.Fatal("tampered evidence was accepted")
@@ -543,7 +543,7 @@ func TestSecuritySchemasAcceptExactEvidenceAndRejectUnknownMembers(t *testing.T)
 		GoVersion: testGoVersion, GOOS: testGOOS, GOARCH: testGOARCH,
 		Race: racePassState, FuzzTargets: len(Targets()), FuzzState: passState,
 		VulnerabilityState: passState, Evidence: evidence,
-		Exim: conformance.EximUnqualifiedDraft09, Overall: passState,
+		Exim: conformance.EximUnqualifiedDraft11, Overall: passState,
 	}
 	if err := validateSchemaValue(
 		root,

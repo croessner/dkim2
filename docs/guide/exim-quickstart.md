@@ -7,7 +7,7 @@ signer `dkim2d` with keys. Only the adapter differs. Read
 and [Keys and DNS](keys-and-dns.md) first.
 
 > **Status.** The Exim adapter is implemented, but its capability is
-> `unqualified_draft09`: the five-row real-Exim matrix has not yet been run
+> `unqualified_draft11`: the five-row real-Exim matrix has not yet been run
 > against Draft-09. Treat this as a staging setup until that qualification
 > exists. Operational details are in
 > [Exim operations](../operations/exim-adapter.md).

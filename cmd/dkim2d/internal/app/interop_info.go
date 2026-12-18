@@ -34,7 +34,7 @@ func completedSigningFields(message dkim2.UnrestrictedSignedMessage, interopInfo
 // date on which the DKIM2 behavior this daemon emits last changed. It is a
 // version stamp for the code, not a signing or draft date, and must be bumped
 // with every change to what the daemon signs, verifies, or emits.
-const interopBehaviorDate = "2026-12-16"
+const interopBehaviorDate = "2026-12-18"
 
 // signingInteropField renders one bounded informational field from library-parsed
 // output, preserving canonical domain and algorithm spelling and stamping the
@@ -51,7 +51,7 @@ func signingInteropField(message dkim2.UnrestrictedSignedMessage) (CompletedFiel
 			algorithms = append(algorithms, name)
 		}
 	}
-	return NewCompletedField([]byte("X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-09;\r\n" +
+	return NewCompletedField([]byte("X-DKIM2-Info: draft=ietf-dkim-dkim2-spec-11;\r\n" +
 		"\trepo=github.com/croessner/dkim2; date=" + interopBehaviorDate + "; sw=dkim2d;\r\n" +
 		"\taction=sign d=" + domain + " a=" + strings.Join(algorithms, ",") + ";\r\n"))
 }
