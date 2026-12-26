@@ -172,6 +172,7 @@ type observabilityState struct {
 	debugMessageShape bool
 	debugDNS          bool
 	debugReplay       bool
+	metricsListen     string
 	tracing           tracingState
 }
 
@@ -598,6 +599,11 @@ func parseObservability(values map[string]rawValue, presence map[string]Presence
 	if err != nil {
 		return observabilityState{}, err
 	}
+	metricsListen := text(values, pathMetricsListen)
+	if entry, present := presence[pathMetricsListen]; present && entry.Explicit() &&
+		(!ValidMetricsListener(metricsListen) || metricsListen == text(values, pathServerListen)) {
+		return observabilityState{}, newError(CodeInvalidField)
+	}
 	explicitTracing := func(path string) bool {
 		entry, present := presence[path]
 		return present && entry.Explicit()
@@ -609,7 +615,7 @@ func parseObservability(values map[string]rawValue, presence map[string]Presence
 		}
 		return observabilityState{
 			logLevel: level, debugMessageShape: messageShape,
-			debugDNS: dns, debugReplay: replay,
+			debugDNS: dns, debugReplay: replay, metricsListen: metricsListen,
 			tracing: tracingState{exporter: TracingNone},
 		}, nil
 	}
@@ -641,7 +647,7 @@ func parseObservability(values map[string]rawValue, presence map[string]Presence
 	}
 	return observabilityState{
 		logLevel: level, debugMessageShape: messageShape,
-		debugDNS: dns, debugReplay: replay,
+		debugDNS: dns, debugReplay: replay, metricsListen: metricsListen,
 		tracing: tracingState{
 			exporter: TracingOTLPHTTP, endpoint: endpoint, caFile: caFile,
 			samplePerMillion: uint32(sample), exportTimeout: timeout,
@@ -1634,6 +1640,18 @@ func validServerListener(value string, privateNetwork bool) bool {
 	}
 	port, err := strconv.ParseUint(portText, 10, 16)
 	return err == nil && port > 0 && strconv.FormatUint(port, 10) == portText
+}
+
+// ValidMetricsListener proves one canonical scrape authority on a loopback,
+// private, or unspecified address. Public unicast addresses are rejected.
+func ValidMetricsListener(value string) bool {
+	authority, err := netip.ParseAddrPort(value)
+	if err != nil || authority.Port() == 0 || authority.String() != value {
+		return false
+	}
+	address := authority.Addr()
+	return address.Zone() == "" && !address.Is4In6() &&
+		(address.IsLoopback() || address.IsPrivate() || address.IsUnspecified())
 }
 
 // validProtectedPath performs bounded lexical checks before descriptor-safe loading.

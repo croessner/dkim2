@@ -1140,6 +1140,23 @@ compression overrides, userinfo, queries, and fragments remain rejected.
 Loopback HTTPS endpoints remain supported. Remote export does not relax the
 daemon HTTP listener's separate inbound transport contract.
 
+The optional `observability.metrics.listen` opens a second, scrape-only
+listener for a Prometheus server that cannot reach the daemon listener:
+
+```yaml
+observability:
+  metrics:
+    listen: 0.0.0.0:9169
+```
+
+It accepts one canonical loopback, private, or unspecified IP literal and a
+nonzero port different from `server.listen`. It serves only `GET /metrics`,
+never the API, health, or readiness routes. It is plaintext and
+unauthenticated: restrict who can reach it with a firewall or an isolated
+network. A loopback listener requires its exact authority as HTTP Host; a
+network listener accepts any literal IP authority and rejects host names. An
+occupied address fails startup.
+
 `GET /metrics` is public on the same daemon listener and does not require
 readiness or the process capability. It accepts no body, query, conditional,
 trace, or capability input. Scrapes are untraced and nonrecursive, use the

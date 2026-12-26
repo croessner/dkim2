@@ -6,15 +6,16 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
 )
 
-// metricsListen binds one exact loopback listener within a caller context.
+// metricsListen binds one exact listener within a caller context.
 type metricsListen func(context.Context, string, string) (net.Listener, error)
 
-// metricsServer owns the optional loopback HTTP listener lifecycle.
+// metricsServer owns the optional HTTP listener lifecycle.
 type metricsServer struct {
 	authority        string
 	handler          http.Handler
@@ -73,7 +74,7 @@ func (s *metricsServer) start(ctx context.Context) (resultErr error) {
 		}
 	}()
 	var err error
-	listener, err = s.listen(ctx, "tcp", s.authority)
+	listener, err = s.listen(ctx, metricsNetwork(s.authority), s.authority)
 	if err != nil || listener == nil {
 		return errConfiguration
 	}
@@ -106,6 +107,16 @@ func (s *metricsServer) start(ctx context.Context) (resultErr error) {
 	s.mu.Unlock()
 	go s.serve(server, listener)
 	return nil
+}
+
+// metricsNetwork selects the literal's own family, so an unspecified IPv4
+// listener stays IPv4-only and reports its exact configured address.
+func metricsNetwork(authority string) string {
+	parsed, err := netip.ParseAddrPort(authority)
+	if err == nil && parsed.Addr().Is4() {
+		return "tcp4"
+	}
+	return "tcp6"
 }
 
 // rollbackStart clears every resource publication after a failed start.

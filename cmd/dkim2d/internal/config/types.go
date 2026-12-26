@@ -187,6 +187,7 @@ const (
 	pathDebugMessageShape       = "observability.debug.message_shape"
 	pathDebugDNS                = "observability.debug.dns"
 	pathDebugReplay             = "observability.debug.replay"
+	pathMetricsListen           = "observability.metrics.listen"
 	pathTracingExporter         = "observability.tracing.exporter"
 	pathTracingEndpoint         = "observability.tracing.endpoint"
 	pathTracingCAFile           = "observability.tracing.ca_file"
@@ -434,6 +435,7 @@ func stableFieldSpecs() []fieldSpec {
 		{path: pathDebugMessageShape, env: "DKIM2D_OBSERVABILITY_DEBUG_MESSAGE_SHAPE", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
 		{path: pathDebugDNS, env: "DKIM2D_OBSERVABILITY_DEBUG_DNS", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
 		{path: pathDebugReplay, env: "DKIM2D_OBSERVABILITY_DEBUG_REPLAY", kind: valueBool, defaultVal: canonicalFalse, hasDefault: true},
+		{path: pathMetricsListen, env: "DKIM2D_OBSERVABILITY_METRICS_LISTEN", kind: valueString},
 		{path: pathTracingExporter, env: "DKIM2D_OBSERVABILITY_TRACING_EXPORTER", kind: valueString, defaultVal: canonicalNone, hasDefault: true},
 		{path: pathTracingEndpoint, env: "DKIM2D_OBSERVABILITY_TRACING_ENDPOINT", kind: valueString},
 		{path: pathTracingCAFile, env: "DKIM2D_OBSERVABILITY_TRACING_CA_FILE", kind: valueString},

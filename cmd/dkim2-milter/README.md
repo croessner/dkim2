@@ -442,8 +442,12 @@ private keys, selects a key, or receives an opaque key handle.
 ## Observability
 
 Logs are bounded JSON records with closed event and value vocabularies.
-Prometheus metrics, when configured, bind only to a canonical loopback
-authority. Labels never contain sender, recipient, tenant, domain, message ID,
+Prometheus metrics, when configured, bind only to a canonical literal
+loopback, private, or unspecified authority; public addresses and host names
+are rejected. A loopback listener requires its exact authority as HTTP Host. A
+network listener accepts any literal IP authority, because an address or port
+mapping may sit in front of it. It is plaintext and unauthenticated: restrict
+who can reach it with a firewall or an isolated network. Labels never contain sender, recipient, tenant, domain, message ID,
 session ID, endpoint, socket peer, capability, key identity, raw error, header,
 body, signature, or message bytes. Debug settings cannot enable mail-data or
 secret output.

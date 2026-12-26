@@ -74,6 +74,7 @@ The stable `dkim2d-config-v1` surface gains:
 | `observability.debug.message_shape` | `false` | canonical boolean |
 | `observability.debug.dns` | `false` | canonical boolean |
 | `observability.debug.replay` | `false` | canonical boolean |
+| `observability.metrics.listen` | absent | canonical loopback, private, or unspecified IP authority |
 | `observability.tracing.exporter` | `none` | `none`, `otlp_http` |
 | `observability.tracing.endpoint` | absent | conditional URL |
 | `observability.tracing.ca_file` | absent | conditional protected path |
@@ -83,6 +84,14 @@ The stable `dkim2d-config-v1` surface gains:
 Every path has environment name `DKIM2D_` plus its uppercased underscore form.
 No new flags exist. Existing strict merge, placeholder, provenance, scalar,
 aggregate-size, unknown-key, stable-path, and redacted-error rules apply.
+
+`observability.metrics.listen` adds a second plaintext listener that serves
+only `GET /metrics` with the same exposition and size cap as the daemon
+listener. It must differ from `server.listen`. A loopback listener requires its
+exact authority as HTTP Host; a network listener accepts any literal IP
+authority and rejects host names. A bind failure fails startup, and shutdown
+closes the listener before the final trace flush. The daemon API listener and
+its own `/metrics` route are unchanged.
 
 Exporter `none` forbids explicit endpoint, CA, sampling, or timeout leaves and
 builds no SDK processor. `otlp_http` requires endpoint and CA. The endpoint is

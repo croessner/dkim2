@@ -484,7 +484,7 @@ The initial stable paths include:
 | `limits.header_field_bytes` | `65536` | may only narrow |
 | `limits.recipient_count` | `2000` | may only narrow |
 | `observability.logging.level` | `info` | closed slog level |
-| `observability.metrics.endpoint` | absent | optional loopback HTTP listener |
+| `observability.metrics.endpoint` | absent | optional loopback, private, or unspecified HTTP scrape listener |
 
 Environment bindings use `DKIM2_MILTER_` plus the canonical uppercased
 underscore path. Flags may select a config file and expose `version`; they must

@@ -160,3 +160,34 @@ observability:
 		}
 	}
 }
+
+// TestObservabilityMetricsListenMatrix proves the scrape listener accepts only
+// canonical local authorities that differ from the API listener.
+func TestObservabilityMetricsListenMatrix(t *testing.T) {
+	clearStableEnvironment(t)
+	load := func(value string) (Snapshot, error) {
+		return Load([]byte(disabledYAML()+"\nobservability:\n  metrics:\n    listen: \""+value+"\"\n"), FlagValues{})
+	}
+	for _, value := range []string{"127.0.0.1:9169", "[::1]:9169", "10.0.0.5:9169", "[fd00::5]:9169", "0.0.0.0:9169", "[::]:9169"} {
+		snapshot, err := load(value)
+		if err != nil || snapshot.Observability().MetricsListen() != value {
+			t.Errorf("metrics listener %q rejected", value)
+		}
+	}
+	for _, value := range []string{
+		"", "9169", ":9169", "localhost:9169", "0.0.0.0:0", "0.0.0.0:09169", "192.0.2.1:9169",
+		"8.8.8.8:9169", "[2001:db8::1]:9169", "169.254.1.1:9169", "224.0.0.1:9169",
+		"[::ffff:10.0.0.5]:9169", "[fe80::1%en0]:9169", "http://127.0.0.1:9169",
+	} {
+		if _, err := load(value); err == nil {
+			t.Errorf("metrics listener %q accepted", value)
+		}
+	}
+	base, err := Load([]byte(disabledYAML()), FlagValues{})
+	if err != nil {
+		t.Fatal("base config rejected")
+	}
+	if _, err := load(base.Server().Listen()); err == nil {
+		t.Error("metrics listener shared the API listener")
+	}
+}

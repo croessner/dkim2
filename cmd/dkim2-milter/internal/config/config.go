@@ -714,7 +714,7 @@ func validScalarMatrix(values map[string]rawValue, mode Mode, failure FailureMod
 		validAbsolutePath(text("daemon.capability_file")) &&
 		text("daemon.capability_file") != text("server.socket") &&
 		validLogLevel(text("observability.logging.level")) &&
-		(metrics == "" || validLoopbackAuthority(metrics))
+		(metrics == "" || endpoint.IsCanonicalMetricsAuthority(metrics))
 }
 
 // validConditionalMatrix validates mode-owned identity and reporting fields.
@@ -936,11 +936,6 @@ func validAbsolutePath(value string) bool {
 // validLoopbackURL accepts one canonical literal HTTP authority without extras.
 func validLoopbackURL(value string) bool {
 	return endpoint.IsCanonicalLoopbackHTTPURL(value)
-}
-
-// validLoopbackAuthority accepts a canonical literal host-port.
-func validLoopbackAuthority(value string) bool {
-	return endpoint.IsCanonicalLoopbackAuthority(value)
 }
 
 // validTenant accepts the exact bounded signing-profile tenant grammar.
@@ -1172,7 +1167,7 @@ func (s Snapshot) LogLevel() string {
 	return s.state.logLevel
 }
 
-// MetricsEndpoint returns the optional loopback metrics authority.
+// MetricsEndpoint returns the optional metrics listener authority.
 func (s Snapshot) MetricsEndpoint() string {
 	if s.state == nil {
 		return ""

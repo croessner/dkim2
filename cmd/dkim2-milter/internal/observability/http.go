@@ -2,22 +2,21 @@ package observability
 
 import (
 	"io"
-	"net"
 	"net/http"
-	"net/netip"
 	"strconv"
-	"strings"
+
+	"github.com/croessner/dkim2/cmd/dkim2-milter/internal/endpoint"
 )
 
-// MetricsHandler returns a strict loopback-authority metrics handler.
+// MetricsHandler returns a strict scrape-only metrics handler.
 func MetricsHandler(authority string, registry *Registry) (http.Handler, error) {
-	if !validLoopbackAuthority(authority) || registry == nil {
+	if !endpoint.IsCanonicalMetricsAuthority(authority) || registry == nil {
 		return nil, errConfiguration
 	}
 	return &metricsHandler{authority: authority, registry: registry}, nil
 }
 
-// metricsHandler serves only the exact local scrape contract.
+// metricsHandler serves only the exact scrape contract.
 type metricsHandler struct {
 	authority string
 	registry  *Registry
@@ -34,7 +33,7 @@ func (h *metricsHandler) ServeHTTP(writer http.ResponseWriter, request *http.Req
 		}
 	}()
 	if h == nil || h.registry == nil || request == nil ||
-		request.Proto != "HTTP/1.1" || request.Host != h.authority ||
+		request.Proto != "HTTP/1.1" || !endpoint.MetricsHostAllowed(request.Host, h.authority) ||
 		request.RequestURI != metricsTarget || request.URL == nil ||
 		request.URL.Path != metricsTarget || request.URL.RawQuery != "" ||
 		request.URL.Fragment != "" || request.ContentLength > 0 ||
@@ -89,18 +88,4 @@ func writeBoundedHTTPError(writer http.ResponseWriter, status int) {
 	writer.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	writer.WriteHeader(status)
 	_, _ = io.WriteString(writer, body)
-}
-
-// validLoopbackAuthority accepts only canonical unmapped loopback literals.
-func validLoopbackAuthority(value string) bool {
-	host, port, err := net.SplitHostPort(value)
-	if err != nil || net.JoinHostPort(host, port) != value {
-		return false
-	}
-	address, addrErr := netip.ParseAddr(host)
-	number, portErr := strconv.Atoi(port)
-	return addrErr == nil && portErr == nil && address.IsLoopback() &&
-		address.Zone() == "" && !address.Is4In6() && number > 0 &&
-		number <= 65535 && strconv.Itoa(number) == port &&
-		!strings.ContainsAny(value, "\r\n\t ")
 }

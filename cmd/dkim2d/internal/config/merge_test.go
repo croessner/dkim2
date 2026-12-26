@@ -179,7 +179,7 @@ func TestStableFieldBindings(t *testing.T) {
 func TestStablePathSetIsExact(t *testing.T) {
 	specs := stableFieldSpecs()
 	golden := stableFieldGoldenContract()
-	if len(specs) != 133 || len(specs) != len(golden) {
+	if len(specs) != 134 || len(specs) != len(golden) {
 		t.Fatal("stable path count changed")
 	}
 	for index, expected := range golden {
@@ -351,6 +351,7 @@ func stableFieldGoldenContract() []stableFieldGolden {
 		{path: "observability.debug.message_shape", environment: "DKIM2D_OBSERVABILITY_DEBUG_MESSAGE_SHAPE", defaultValue: "false", hasDefault: true},
 		{path: "observability.debug.dns", environment: "DKIM2D_OBSERVABILITY_DEBUG_DNS", defaultValue: "false", hasDefault: true},
 		{path: "observability.debug.replay", environment: "DKIM2D_OBSERVABILITY_DEBUG_REPLAY", defaultValue: "false", hasDefault: true},
+		{path: "observability.metrics.listen", environment: "DKIM2D_OBSERVABILITY_METRICS_LISTEN"},
 		{path: "observability.tracing.exporter", environment: "DKIM2D_OBSERVABILITY_TRACING_EXPORTER", defaultValue: "none", hasDefault: true},
 		{path: "observability.tracing.endpoint", environment: "DKIM2D_OBSERVABILITY_TRACING_ENDPOINT"},
 		{path: "observability.tracing.ca_file", environment: "DKIM2D_OBSERVABILITY_TRACING_CA_FILE"},

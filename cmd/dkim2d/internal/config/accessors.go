@@ -180,6 +180,14 @@ func (c ObservabilityConfig) DebugReplay() bool {
 	return c.state != nil && c.state.debugReplay
 }
 
+// MetricsListen returns the optional scrape-only listener authority.
+func (c ObservabilityConfig) MetricsListen() string {
+	if c.state == nil {
+		return ""
+	}
+	return c.state.metricsListen
+}
+
 // Tracing returns the immutable tracing configuration.
 func (c ObservabilityConfig) Tracing() TracingConfig {
 	if c.state == nil {

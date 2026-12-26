@@ -75,10 +75,10 @@ func TestMetricsHandlerRejectsHostTargetMethodAndInputMatrix(t *testing.T) {
 	}
 }
 
-// TestMetricsHandlerRejectsNoncanonicalAuthorities proves loopback-only construction.
+// TestMetricsHandlerRejectsNoncanonicalAuthorities proves literal local construction.
 func TestMetricsHandlerRejectsNoncanonicalAuthorities(t *testing.T) {
 	for _, authority := range []string{
-		"", "localhost:9817", "0.0.0.0:9817", "127.0.0.1:09817",
+		"", "localhost:9817", "192.0.2.1:9817", "127.0.0.1:09817",
 		"127.0.0.1", "[::ffff:127.0.0.1]:9817", "[::1%lo0]:9817",
 	} {
 		if _, err := MetricsHandler(authority, NewRegistry()); err == nil {

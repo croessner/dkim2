@@ -35,13 +35,39 @@ func IsCanonicalLoopbackHTTPURL(value string) bool {
 
 // IsCanonicalLoopbackAuthority accepts one exact literal loopback host-port.
 func IsCanonicalLoopbackAuthority(value string) bool {
-	host, portText, err := net.SplitHostPort(value)
-	if err != nil || net.JoinHostPort(host, portText) != value {
+	authority, ok := canonicalAuthority(value)
+	return ok && authority.Addr().IsLoopback()
+}
+
+// IsCanonicalMetricsAuthority accepts one exact literal scrape listener on a
+// loopback, private, or unspecified address. Public unicast addresses are
+// rejected.
+func IsCanonicalMetricsAuthority(value string) bool {
+	authority, ok := canonicalAuthority(value)
+	return ok && (authority.Addr().IsLoopback() || authority.Addr().IsPrivate() ||
+		authority.Addr().IsUnspecified())
+}
+
+// MetricsHostAllowed requires the exact authority on a loopback listener. A
+// network listener may sit behind an address or port mapping, so it accepts any
+// literal IP authority; host names stay rejected and block DNS rebinding.
+func MetricsHostAllowed(host, authority string) bool {
+	if host == authority {
+		return true
+	}
+	if IsCanonicalLoopbackAuthority(authority) {
 		return false
 	}
-	address, addressErr := netip.ParseAddr(host)
-	port, portErr := strconv.Atoi(portText)
-	return addressErr == nil && portErr == nil && address.IsLoopback() &&
-		address.Zone() == "" && address.String() == host && !address.Is4In6() &&
-		port > 0 && port <= 65_535 && strconv.Itoa(port) == portText
+	_, ok := canonicalAuthority(host)
+	return ok
+}
+
+// canonicalAuthority parses one exact unmapped zone-free literal host-port.
+func canonicalAuthority(value string) (netip.AddrPort, bool) {
+	authority, err := netip.ParseAddrPort(value)
+	if err != nil || authority.Port() == 0 || authority.String() != value ||
+		authority.Addr().Zone() != "" || authority.Addr().Is4In6() {
+		return netip.AddrPort{}, false
+	}
+	return authority, true
 }

@@ -18,6 +18,7 @@ type Runtime struct {
 	logger  *Logger
 	tracing *TraceRuntime
 	metrics *Metrics
+	scrape  *metricsServer
 
 	shutdownOnce sync.Once
 	shutdownErr  error
@@ -70,7 +71,14 @@ func NewRuntime(
 	if err != nil || tracing == nil {
 		return nil, errRejectedRecord
 	}
-	runtime := &Runtime{logger: logger, tracing: tracing, metrics: metrics}
+	scrape, err := startMetricsServer(
+		ctx, settings.MetricsListen(), metrics, metricsExitReporter(logger),
+	)
+	if err != nil {
+		_ = tracing.Shutdown(ctx)
+		return nil, errRejectedRecord
+	}
+	runtime := &Runtime{logger: logger, tracing: tracing, metrics: metrics, scrape: scrape}
 	exporter := valueNone
 	if settings.Tracing().Exporter() == config.TracingOTLPHTTP {
 		exporter = "otlp_http"
@@ -446,6 +454,7 @@ func (r *Runtime) Shutdown(ctx context.Context) error {
 		return nil
 	}
 	r.shutdownOnce.Do(func() {
+		r.scrape.close()
 		if r.tracing != nil {
 			r.shutdownErr = r.tracing.Shutdown(ctx)
 		}
