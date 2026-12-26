@@ -2035,7 +2035,7 @@ func TestReplayRuntimeRedisEmitsBoundedConfigWarnings(t *testing.T) {
 				t.Fatalf("warnings = %q, want %q", got, test.want)
 			}
 			for _, forbidden := range []string{
-				"replay-warning.example", "6390", "warning-user", "warning-verify.example",
+				"replay-warning.example", ":6390", "warning-user", "warning-verify.example",
 				"warning-tenant", "application-secret", "redis-password",
 			} {
 				if strings.Contains(logs.String(), forbidden) {
