@@ -818,7 +818,7 @@ func loadOCIReport(root string, product string, revision string) (ociReport, err
 	}
 	seen := make(map[string]struct{}, len(report.Platforms))
 	descriptions := map[string]string{
-		"dkim2d":               "Loopback-only DKIM2 processing daemon",
+		"dkim2d":               "Authenticated local DKIM2 processing daemon with optional private-network TLS",
 		"dkim2-milter":         "Unix-socket DKIM2 Milter adapter",
 		"dkim2ctl":             "Generated-client DKIM2 conformance utility",
 		"dkim2-dsn-propagator": "LMTP DKIM2 delivery-status propagation adapter",

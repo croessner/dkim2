@@ -258,7 +258,7 @@ func testImageConfig(product string) imageConfig {
 		"org.opencontainers.image.documentation": "https://github.com/croessner/dkim2/tree/main/docs/operator",
 		"org.opencontainers.image.licenses":      "Apache-2.0",
 		"org.opencontainers.image.title":         product,
-		"org.opencontainers.image.description":   "Loopback-only DKIM2 processing daemon",
+		"org.opencontainers.image.description":   "Authenticated local DKIM2 processing daemon with optional private-network TLS",
 	}
 	value.Config.Healthcheck = &healthcheck{
 		Test:     []string{"CMD", "/usr/local/bin/dkim2d", "probe"},
@@ -288,7 +288,7 @@ func testImageConfig(product string) imageConfig {
 		{"USER 2000:2000", true},
 		{
 			"LABEL org.opencontainers.image.title=dkim2d " +
-				"org.opencontainers.image.description=Loopback-only DKIM2 processing daemon",
+				"org.opencontainers.image.description=Authenticated local DKIM2 processing daemon with optional private-network TLS",
 			true,
 		},
 		{"COPY /runtime/dkim2d/ / # buildkit", false},

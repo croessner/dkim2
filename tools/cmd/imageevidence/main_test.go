@@ -239,7 +239,7 @@ func testOCIReport(revision string, version string) ociReport {
 			"org.opencontainers.image.documentation": "https://github.com/croessner/dkim2/tree/main/docs/operator",
 			"org.opencontainers.image.licenses":      "Apache-2.0",
 			"org.opencontainers.image.title":         "dkim2d",
-			"org.opencontainers.image.description":   "Loopback-only DKIM2 processing daemon",
+			"org.opencontainers.image.description":   "Authenticated local DKIM2 processing daemon with optional private-network TLS",
 		}
 		report.Platforms = append(report.Platforms, ociPlatformReport{
 			Platform:       "linux/" + architecture,
